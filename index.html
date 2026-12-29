@@ -7,31 +7,36 @@
 <meta name="apple-mobile-web-app-title" content="Мой английский">
 <title>Мой английский</title>
 <style>
-:root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#17302b;--acc:#1f6f5f;--on:#fff;--mute:#566b66;--soft:#dbe9e4;--bad:#a8432f}
-@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#1a2f2a;--ink:#e6f1ed;--acc:#7fd1bb;--on:#10201c;--mute:#a3bbb4;--soft:#27443c;--bad:#ff9d86}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-h1{font:600 28px ui-rounded,-apple-system,sans-serif;margin:0 0 8px}
-.card{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}
-.big{font:600 26px ui-rounded,-apple-system,sans-serif}
-.mute{color:var(--mute);margin:4px 0}
-button,input,.file{box-sizing:border-box;width:100%;min-height:52px;margin-top:8px;border-radius:12px;border:0;font:600 17px -apple-system,sans-serif;background:var(--soft);color:var(--ink);padding:8px 12px}
-button.main{background:var(--acc);color:var(--on)}
-input{border:2px solid var(--acc);background:var(--card)}
+:root{color-scheme:light;--ink:#1d2433;--acc:#4356d6;--mute:#66708a;--soft:#f0f2f8}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.45 -apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+h1{font:700 28px ui-rounded,-apple-system,sans-serif;margin:0 0 8px;color:var(--acc)}
+.card{border:1px solid #e3e7f0;border-radius:18px;padding:14px;margin-top:12px;box-shadow:0 4px 14px #1d243310}
+.big{font:700 26px ui-rounded,-apple-system,sans-serif}.mute{color:var(--mute)}
+button,input,.file{box-sizing:border-box;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:0;font:600 17px -apple-system,sans-serif;background:var(--soft);color:var(--ink);padding:8px 12px;transition:transform .08s,filter .08s;touch-action:manipulation}
+button:active{transform:scale(.95);filter:brightness(.92)}button:disabled{opacity:.45}
+button.main{background:var(--acc);color:#fff}
+.tile{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid;min-height:68px}.tile span{font-size:28px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto;flex:1;min-width:56px}
-nav{position:fixed;inset:auto 0 0;display:flex;gap:4px;background:var(--card);padding:4px 8px env(safe-area-inset-bottom)}
-nav button{font-size:13px;margin:0}
-.ok{color:var(--acc);font-weight:600}.no{color:var(--bad);font-weight:600}
-button:disabled{opacity:.45}
-progress{width:100%;accent-color:var(--acc)}
-.file{display:block;text-align:center;line-height:36px}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid #e3e7f0;padding:4px 4px env(safe-area-inset-bottom)}
+nav button{margin:0;padding:4px 0;background:none;font-size:12px;color:var(--mute)}nav span{display:block;font-size:22px}
+nav .on{color:var(--acc);background:var(--soft)}
+.good{border:2px solid #1f9d72;background:#eefaf5;animation:pop .3s}.bad{border:2px solid #d64550;background:#fff1f2;animation:shake .35s}
+.ok{color:#137a57;font-weight:700}.no{color:#b32d38;font-weight:700}
+.party{font-size:80px;text-align:center;animation:pop .8s}
+progress{width:100%;accent-color:var(--acc)}.file{display:block;text-align:center;line-height:36px}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <main id="app"></main>
-<nav><button data-go="home">Главная</button><button data-go="abc">Алфавит</button><button data-go="rules">Правила</button><button data-go="dict">Словарь</button><button data-go="settings">Настройки</button></nav>
+<nav><button data-go="home"><span>🏠</span>Главная</button><button data-go="lessons"><span>📚</span>Уроки</button><button data-go="review"><span>🔁</span>Повторить</button><button data-go="dict"><span>🗂️</span>Словарь</button></nav>
+<script>document.write('<script src="content.js?t='+Date.now()+'"><\/script>')</script>
 <script type="module">
+const {NUMS,RULES,BOOK,lessons}=window.CONTENT||(document.body.textContent='Не найден файл content.js. Загрузите его рядом с index.html.',{});
+const WORDS=lessons.flatMap(l=>l.words);
 const app=document.getElementById('app'),KEY='english-v1',DAY=864e5;
-const WORDS=[['hello','привет, здравствуйте','həˈləʊ','Hello, Anna!'],['goodbye','до свидания','ˌɡʊdˈbaɪ','Goodbye, Tom!'],['yes','да','jes','Yes, I am.'],['no','нет','nəʊ','No, thank you.'],['thank you','спасибо','ˈθæŋk juː','Thank you very much.'],['name','имя','neɪm','My name is Kate.'],['my','мой, моя','maɪ','This is my name.'],['your','ваш, твой','jɔː','What is your name?']];
 let S={words:{},history:[],accent:'en-US'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{alert('Не удалось сохранить прогресс')}};
@@ -46,38 +51,27 @@ function grade(word,ok){const w=S.words[word];if(!w)return;w.box=ok?Math.min(w.b
 
 const card=w=>({type:'card',w});
 const choice=(q,a,opts,why,word,audio)=>({type:'choice',q,a,opts,why,word,audio});
-const lesson=()=>[
- ...due().map(w=>choice('Повторение. Как переводится «'+w[0]+'»?',w[1],shuffle([w[1],...shuffle(WORDS.filter(x=>x!==w)).slice(0,2).map(x=>x[1])]),w[0]+' значит «'+w[1]+'»',w[0])),
- ...WORDS.map(card),
- {type:'info',title:'Как назвать своё имя',text:'My name is Anna. Меня зовут Анна.\nДословно: моё имя есть Анна.\n\nWhat is your name? Как вас зовут?\n\nВ английском предложении нужен глагол. Здесь это is (есть).',audio:'My name is Anna. What is your name?'},
- choice('Как поздороваться?','Hello',['Goodbye','Hello','Thank you'],'Hello говорят при встрече, goodbye при прощании.','hello'),
- choice('Что вы услышали?','Thank you',['Thank you','Goodbye','Your name'],'Thank you значит «спасибо».','thank you','Thank you'),
- choice('Выберите перевод: «нет»','no',['yes','my','no'],'No значит «нет», yes значит «да».','no'),
- {type:'build',q:'Соберите: «Меня зовут Анна»',a:'My name is Anna',why:'Порядок: чьё (my), что (name), is, само имя.'},
- choice('Что пропущено: What is ___ name? (ваше)','your',['my','your','yes'],'Your значит «ваш», my значит «мой».','your'),
- choice('Как по-английски «до свидания»?','Goodbye',['Hello','Goodbye','Name'],'Goodbye говорят при прощании.','goodbye'),
- {type:'speak',a:'Hello'},
- {type:'speak',a:'Thank you very much'},
- {type:'speak',a:'My name is Yana',skip:['yana']},
- choice('Послушайте. Что значит это слово?','имя',['имя','да','спасибо'],'Name значит «имя».','name','name')
-];
-const NUMS=[['zero','ˈzɪərəʊ','зироу'],['one','wʌn','уан'],['two','tuː','ту'],['three','θriː','фри, кончик языка между зубами'],['four','fɔː','фо'],['five','faɪv','файв'],['six','sɪks','сикс'],['seven','ˈsevən','сэвн'],['eight','eɪt','эйт'],['nine','naɪn','найн'],['ten','ten','тэн']];
 const numbers=()=>[...NUMS.map(([w,tr,ru],n)=>({type:'info',title:n+' — '+w,text:'['+tr+']\nПримерно: '+ru,audio:w})),
  ...shuffle(NUMS.map((x,n)=>[x[0],n])).map(([w,n])=>choice('Послушайте и выберите цифру',String(n),shuffle([String(n),String((n+3)%11),String((n+7)%11)]),n+' по-английски '+w,null,w))];
-const RULES=[['sh','ш','ʃ','ship','shop'],['ch','ч','tʃ','chair','chat'],['th','язык между зубами: глухой или звонкий звук','θ, ð','three','this'],['ph','ф','f','phone','photo'],['ck','к','k','black','clock'],['ee','долгое «и»','iː','see','green'],['oo','долгое «у» (в book и look короткое)','uː','food','moon'],['a + согласная + e','«эй», буква e на конце молчит','eɪ','name','cake'],['i + согласная + e','«ай», буква e на конце молчит','aɪ','five','nine']];
 const reading=()=>[...RULES.map(([k,ru,tr,x,y])=>({type:'info',title:k,text:'Обычно читается: '+ru+' ['+tr+']\nПримеры: '+x+', '+y,words:[x,y]})),
  ...shuffle(RULES.slice(0,7)).map(([k,ru,tr,x])=>choice('Какое сочетание есть в услышанном слове?',k,shuffle([k,...shuffle(RULES.slice(0,7).filter(r=>r[0]!==k)).slice(0,2).map(r=>r[0])]),'Это слово '+x+': '+k+' читается как «'+ru+'».',null,x))];
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+const ask=w=>choice('Как переводится «'+w[0]+'»?',w[1],shuffle([w[1],...shuffle(WORDS.filter(x=>x[1]!==w[1])).slice(0,2).map(x=>x[1])]),w[0]+' значит «'+w[1]+'»',w[0]);
+const themed=l=>[...due().map(ask),...l.words.map(card),...l.steps.map(x=>({...x}))];
+const review=()=>shuffle(due().length?due():WORDS.filter(w=>S.words[w[0]])).slice(0,15).map(ask);
+let ac;addEventListener('pointerdown',()=>{ac??=new AudioContext();ac.resume()});
+function tone(ok){if(S.sound===false||!ac)return;(ok?[660,880]:[220]).forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+n*.1;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}
 
 let queue=[],i=0,right=0,total=0,started=0,title='';
-function start(make=lesson,name='Приветствие и имя'){title=name;queue=make();i=right=total=0;started=Date.now();step()}
+function start(make,name,color){document.body.style.setProperty('--acc',color);title=name;queue=make();i=right=total=0;started=Date.now();step()}
 function next(){i++;step()}
 function result(s,ok,extra){
  if(!s.retry){total++;if(ok)right++;if(s.word)grade(s.word,ok)}
  if(!ok&&!s.retry)queue.push({...s,retry:true});
  s.retry=true;
- const c=el('div','','card');
- el('p',ok?'Правильно':'Неправильно. Верный ответ: '+s.a,ok?'ok':'no',c);
+ tone(ok);
+ const c=el('div','','card '+(ok?'good':'bad'));
+ el('p',ok?'✓ Правильно':'Неправильно. Верный ответ: '+s.a,ok?'ok':'no',c);
  el('p',extra||s.why,'',c);
  if(!ok)btn('Повторить сейчас',()=>step(),'',c);
  btn('Дальше',next,'main',c);c.scrollIntoView();
@@ -94,7 +88,7 @@ function step(){
   el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';if(s.words)s.words.forEach(w=>{el('div',w,'big',c);sound(w,c)});else sound(s.audio,c);btn('Дальше',next,'main',c);
  }else if(s.type==='choice'){
   el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
-  let done;s.opts.forEach(o=>btn(o,()=>{if(done)return;done=true;result(s,o===s.a)},'',c));
+  let done;shuffle(s.opts).forEach(o=>btn(o,()=>{if(done)return;done=true;result(s,o===s.a)},'',c));
  }else if(s.type==='build'){
   el('p',s.q,'',c);const out=el('div','…','big',c),bank=el('div','','row',c),picked=[];
   shuffle(s.a.split(' ')).forEach(w=>btn(w,e=>{picked.push(w);e.target.disabled=true;out.textContent=picked.join(' ')},'',bank));
@@ -153,35 +147,37 @@ function speakTask(s,c){
 function finish(){
  const score=total?Math.round(right/total*100):0;
  S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
- clear('Урок пройден');el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
+ clear('Урок пройден');el('div','🎉','party');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
  el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат.');
  btn('На главную',()=>go('home'),'main');
 }
 
-const BOOK=[
-['Гласные в закрытом слоге','После гласной стоит согласная, слог «закрыт»: звук короткий.',[['a','э','cat'],['e','э','pen'],['i','краткое и','sit'],['o','о','hot'],['u','а','cup'],['y','и','gym']]],
-['Гласные в открытом слоге','Слог кончается на гласную или на «немую e»: гласная звучит как в алфавите.',[['a','эй','name'],['e','и','he'],['i','ай','five'],['o','оу','home'],['u','ю','cute'],['y','ай','my']]],
-['Согласные с особенностями','Остальные согласные похожи на русские.',[['c перед e, i, y','с','city'],['c в других случаях','к','cat'],['g перед e, i, y','часто дж (но get, give)','page'],['g в других случаях','г','go'],['h','лёгкий выдох','hat'],['j','дж','job'],['q (qu)','кв','queen'],['r','язык не касается нёба','red'],['w','губы трубочкой','we'],['v','как русское в','very'],['x','кс','box'],['y в начале','й','yes']]],
-['Сочетания согласных','Две буквы дают один звук.',[['sh','ш','ship'],['ch','ч','chair'],['th','глухой, язык между зубами','three'],['th','звонкий, язык между зубами','this'],['ph','ф','phone'],['ck','к','black'],['ng','носовое н','sing'],['wh','у (как w)','what'],['kn','н, k молчит','know']]],
-['Сочетания гласных','Обычные чтения, исключения бывают.',[['ee','долгое и','see'],['ea','долгое и','tea'],['oo','долгое у','food'],['oo','краткое у','book'],['ai / ay','эй','day'],['oa','оу','boat'],['ou','ау','house'],['ar','долгое а','car'],['or','долгое о','for'],['er','нейтральное ё','her']]]];
+function tile(icon,name,color,fn){const b=btn('',fn,'tile');b.style.borderColor=color;el('span',icon,'',b);el('b',name,'',b)}
 const views={
- rules(){clear('Правила');el('p','Откройте тему. Это обычные правила, в английском есть исключения. Русские подсказки примерные.','mute');
-  BOOK.forEach(([head,note,rows])=>{const d=el('details','','card');el('summary',head,'big',d);el('p',note,'mute',d);
-   rows.forEach(([k,how,w])=>{el('p',k+': '+how,'',d);el('div',w,'big',d);sound(w,d)})})},
  home(){clear('Мой английский');const c=el('div','','card'),last=S.history.at(-1);
   el('p','Уровень: A0, начало','',c);el('p','Слов в словаре: '+Object.keys(S.words).length+'. К повторению: '+due().length,'',c);
-  el('p',last?'Последний урок: '+last.score+'%, занятий всего: '+S.history.length:'Занятий пока не было','mute',c);
-  btn('1. Алфавит',()=>go('abc'),'main',c);btn('2. Сочетания букв',()=>start(reading,'Сочетания букв'),'main',c);btn('3. Цифры 0–10',()=>start(numbers,'Цифры 0–10'),'main',c);btn('4. Приветствие и имя',()=>start(),'main',c);btn('Правила чтения',()=>go('rules'),'',c);},
+  el('p',last?'Последний урок: '+(last.title||'Урок 1')+', '+last.score+'%':'Занятий пока не было','mute',c);
+  btn('Перейти к урокам',()=>go('lessons'),'main');btn('⚙️ Настройки',()=>go('settings'));},
+ lessons(){clear('Уроки');
+  tile('🔤','Алфавит','#3b7ddd',()=>go('abc'));
+  tile('📖','Правила чтения','#8a5cd1',()=>go('rules'));
+  tile('🧩','Сочетания букв','#d9822b',()=>start(reading,'Сочетания букв','#b56510'));
+  tile('🔢','Цифры 0–10','#1f9d72',()=>start(numbers,'Цифры 0–10','#16805c'));
+  lessons.forEach(l=>tile(l.icon,l.title,l.color,()=>start(()=>themed(l),l.title,l.color)));},
+ review(){clear('Повторение');const n=review().length;
+  el('p',n?'Слов к повторению сейчас: '+due().length+(due().length?'':'. Можно повторить изученные.'):'Сначала пройдите урок с новыми словами.','card');
+  if(n)btn('Начать',()=>start(review,'Повторение','#8a5cd1'),'main');},
  abc(){clear('Алфавит');el('p','Нажмите букву, чтобы услышать её название.','mute');const r=el('div','','row');[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((l,n)=>btn(l+l.toLowerCase(),()=>say(n===25&&S.accent==='en-GB'?'zed':'ay,bee,see,dee,ee,eff,gee,aitch,eye,jay,kay,el,em,en,oh,pee,cue,are,ess,tee,you,vee,double you,ex,why,zee'.split(',')[n],.8),'',r))},
  dict(){clear('Словарь');const list=WORDS.filter(w=>S.words[w[0]]);if(!list.length)el('p','Слова появятся после карточек урока.');
   list.forEach(([en,ru,tr,ex])=>{const c=el('div','','card'),d=S.words[en];el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);el('p','Изучено '+d.date+', усвоение '+d.box+' из 5','mute',c);sound(en,c)})},
  settings(){clear('Настройки');
+  btn('Звуки ответов: '+(S.sound===false?'выключены':'включены'),()=>{S.sound=S.sound===false;save();go('settings')});
   btn('Голос: '+(S.accent==='en-US'?'американский':'британский'),()=>{S.accent=S.accent==='en-US'?'en-GB':'en-US';save();go('settings')});
   btn('Сохранить резервную копию',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-backup.json';a.click()},'main');
   const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
   f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S=d;save();go('home')}catch{alert('Это не файл резервной копии')}};}
 };
-const go=v=>{if(rec?.state==='recording')rec.stop();views[v]()};
+const go=v=>{if(rec?.state==='recording')rec.stop();document.body.style.removeProperty('--acc');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 go('home');
 </script>
