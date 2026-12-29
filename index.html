@@ -28,6 +28,7 @@ progress{appearance:none;width:100%;height:16px}progress::-webkit-progress-bar{b
 .sheet{position:fixed;inset:auto 0 0;max-height:60vh;overflow:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:up .2s}
 .good{background:var(--tint)}.bad{background:var(--badbg)}.bad button.main{background:var(--bad);border-color:var(--bad)}
 .ok,.no{font-size:21px;font-weight:700}.ok{color:var(--acc)}.no{color:var(--bad)}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.pairs .sel{border-color:var(--acc);background:var(--tint)}.miss{color:var(--bad);text-decoration:underline}
 .party{font-size:80px;text-align:center}.file{display:block;text-align:center;line-height:34px}
 @keyframes up{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -41,14 +42,16 @@ progress{appearance:none;width:100%;height:16px}progress::-webkit-progress-bar{b
 const {NUMS,RULES,BOOK,lessons}=window.CONTENT||(document.body.textContent='Не найден файл content.js. Загрузите его рядом с index.html.',{});
 const WORDS=lessons.flatMap(l=>l.words);
 const app=document.getElementById('app'),KEY='english-v1',DAY=864e5;
-let S={words:{},history:[],accent:'en-US'};
+let S={words:{},history:[],accent:'en-US',passed:{},later:{},minutes:15};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
+// прогресс из прежней версии: уроки с результатом от 80% считаются пройденными
+const migrate=()=>lessons.forEach(l=>{if(S.history.some(h=>h.title===l.title&&h.score>=80))S.passed[l.id]=true});migrate();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{alert('Не удалось сохранить прогресс')}};
 let voices=[];const loadVoices=()=>voices=speechSynthesis.getVoices();loadVoices();speechSynthesis.onvoiceschanged=loadVoices;
 let utter,pending;const say=(t,rate=1)=>{const sy=speechSynthesis;clearTimeout(pending);if(!voices.length)loadVoices();
  const go=()=>{utter=new SpeechSynthesisUtterance(t);utter.lang=S.accent;utter.rate=rate;const n=S.accent==='en-US'?['Samantha','Саманта']:['Daniel','Дэниэл'];const v=voices.find(v=>n.includes(v.name));if(v)utter.voice=v;sy.speak(utter)};
  if(sy.speaking||sy.pending){sy.cancel();pending=setTimeout(go,120)}else go()};
-const norm=t=>t.toLowerCase().replace(/[’']/g,'').replace(/[^a-zа-яё ]/g,' ').replace(/\s+/g,' ').trim();
+const norm=t=>t.toLowerCase().replace(/’/g,"'").replace(/\b(i)'m\b/g,'$1 am').replace(/\b(you|we|they)'re\b/g,'$1 are').replace(/\b(he|she|it|what)'s\b/g,'$1 is').replace(/\bisnt\b|\bisn't\b/g,'is not').replace(/\baren't\b/g,'are not').replace(/'/g,'').replace(/[^a-zа-яё ]/g,' ').replace(/\s+/g,' ').trim();
 const el=(tag,text,cls,parent=app)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
 const btn=(t,fn,cls,parent)=>{const b=el('button',t,cls,parent);b.onclick=fn;return b};
 const sound=(t,parent)=>{const r=el('div','','row',parent);btn('Слушать',()=>say(t),'',r);btn('Медленно',()=>say(t,.35),'',r)};
@@ -64,16 +67,38 @@ const reading=()=>[...RULES.map(([k,ru,tr,x,y])=>({type:'info',title:k,text:'О�
  ...shuffle(RULES.slice(0,7)).map(([k,ru,tr,x])=>choice('Какое сочетание есть в услышанном слове?',k,shuffle([k,...shuffle(RULES.slice(0,7).filter(r=>r[0]!==k)).slice(0,2).map(r=>r[0])]),'Это слово '+x+': '+k+' читается как «'+ru+'».',null,x))];
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const ask=w=>choice('Как переводится «'+w[0]+'»?',w[1],shuffle([w[1],...shuffle(WORDS.filter(x=>x[1]!==w[1])).slice(0,2).map(x=>x[1])]),w[0]+' значит «'+w[1]+'»',w[0]);
-const themed=l=>[...due().map(ask),...l.words.map(card),...l.steps.map(x=>({...x}))];
+const bare=t=>t.replace(/[.,?!]/g,'');
+const mix=(a,pool)=>shuffle([a,...shuffle([...new Set(pool)].filter(x=>x!==a)).slice(0,2)]);
+const typeWord=w=>({type:'text',q:'Напишите по-английски: «'+w[1]+'»',a:w[0],why:w[0]+' значит «'+w[1]+'»',word:w[0]});
+function themed(l){
+ const W=l.words,P=l.phrases,m=S.minutes;
+ const toRu=([en,ru])=>choice('Что значит «'+en+'»?',ru,mix(ru,P.map(p=>p[1])),en+' — '+ru,null,en);
+ const build=([en,ru])=>({type:'build',q:'Переведите на английский: «'+ru+'»',a:bare(en),why:en});
+ const dictate=([en,ru])=>({type:'text',q:'Напишите, что услышали',audio:en,a:en,why:en+' — '+ru});
+ const speak=([en])=>({type:'speak',a:en,skip:['yana']});
+ const listen=w=>choice('Что вы услышали?',w[0],mix(w[0],W.map(x=>x[0])),w[0]+' значит «'+w[1]+'»',w[0],w[0]);
+ const pairs=a=>({type:'pairs',list:a.map(w=>[w[0],w[1]])});
+ let q=[...due().slice(0,5).map(ask),...l.info.map(([title,text,audio])=>({type:'info',title,text,audio})),...W.map(card),
+  pairs(W.slice(0,4)),pairs(W.slice(4,8)),...shuffle(W).slice(0,3).map(listen),
+  ...l.gaps.map(([g,a,o,why])=>choice('Вставьте слово: '+g,a,o,why)),
+  ...P.slice(0,4).map(build),...P.slice(4,6).map(toRu),...P.slice(0,4).map(speak),
+  ...l.dialog.map(([en,ru,a,aru,x,y])=>choice('Собеседник: «'+en+'» Что ответить?',a,[a,x,y],en+' — '+ru+'. '+a+' — '+aru,null,en)),
+  ...l.dialog.map(d=>({type:'speak',a:d[2],skip:['yana'],prompt:d[0]}))];
+ if(m>=30)q.push(...shuffle(W).map(typeWord),...P.slice(4).map(build),...shuffle(P).slice(0,4).map(dictate),...P.slice(4).map(speak));
+ if(m>=45)q.push(...shuffle(W).map(listen),...shuffle(P).map(toRu),...shuffle(P).map(build),...shuffle(P).map(speak));
+ return q;
+}
 const review=()=>shuffle(due().length?due():WORDS.filter(w=>S.words[w[0]])).slice(0,15).map(ask);
 function tone(ok){if(S.sound!==true)return;const ac=new AudioContext();(ok?[660,880]:[220]).forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+n*.1;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)});setTimeout(()=>ac.close(),600)}
 
 let queue=[],i=0,right=0,total=0,started=0,title='',streak=0;
-function start(make,name,color){title=name;streak=0;queue=make();i=right=total=0;started=Date.now();step()}
+let lessonId=null;
+function start(make,name,color,id){lessonId=id||null;title=name;streak=0;queue=make();i=right=total=0;started=Date.now();step()}
 function next(){i++;step()}
 function result(s,ok,extra){
  if(!s.retry){total++;if(ok)right++;if(s.word)grade(s.word,ok)}
- if(!ok&&!s.retry)queue.push({...s,retry:true});
+ // ошибка вернётся в другом виде: выбор -> письмо, сборка -> письмо на слух
+ if(!ok&&!s.retry){const w=s.word&&WORDS.find(x=>x[0]===s.word);queue.push({...(w?typeWord(w):s.type==='build'?{type:'text',q:'Послушайте и напишите фразу',audio:s.why,a:s.a,why:s.why}:s),retry:true})}
  s.retry=true;
  tone(ok);streak=ok?streak+1:0;
  const c=el('div','','sheet '+(ok?'good':'bad'));
@@ -100,10 +125,15 @@ function step(){
   shuffle(s.a.split(' ')).forEach(w=>btn(w,e=>{picked.push(w);e.target.disabled=true;out.textContent=picked.join(' ')},'',bank));
   btn('Сбросить',step,'',c);
   const check=btn('Проверить',()=>{check.disabled=true;result(s,picked.join(' ')===s.a)},'main',c);
+ }else if(s.type==='pairs'){
+  el('p','Соедините слово и перевод','',c);const g=el('div','','pairs',c),L=el('div','','',g),R=el('div','','',g);let sel,errs=0,n=0;
+  s.a=s.list.map(p=>p.join(' — ')).join(', ');s.why='';
+  shuffle(s.list).forEach(p=>btn(p[0],e=>{L.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.currentTarget.classList.add('sel');sel=[p,e.currentTarget];say(p[0])},'',L));
+  shuffle(s.list).forEach(p=>btn(p[1],e=>{if(!sel)return;if(sel[0][1]===p[1]){e.currentTarget.disabled=sel[1].disabled=true;sel[1].classList.remove('sel');sel=null;if(++n===s.list.length)result(s,!errs,s.a)}else{errs++;e.currentTarget.textContent=p[1]+' ✕';const b=e.currentTarget;setTimeout(()=>b.textContent=p[1],700)}},'',R));
  }else if(s.type==='text'){
   el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
   const inp=el('input','','',c);inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
-  const check=btn('Проверить',()=>{if(!norm(inp.value))return;check.disabled=true;result(s,norm(inp.value)===s.a)},'main',c);
+  const check=btn('Проверить',()=>{if(!norm(inp.value))return;check.disabled=true;result(s,norm(inp.value)===norm(s.a))},'main',c);
  }else speakTask(s,c);
 }
 
@@ -117,7 +147,9 @@ function model(){
 }
 const near=(a,b)=>{if(a===b)return true;if(a.length<4||Math.abs(a.length-b.length)>1)return false;let i=0;while(a[i]===b[i])i++;return [[1,1],[1,0],[0,1]].some(([x,y])=>a.slice(i+x)===b.slice(i+y))};
 function speakTask(s,c){
- el('p','Повторите вслух','',c);el('div',s.a,'big',c);sound(s.a,c);
+ if(s.prompt){el('p','Ответьте собеседнику вслух: «'+s.prompt+'»','',c);sound(s.prompt,c)}else el('p','Повторите вслух','',c);
+ const target=el('div',s.a,'big',c);sound(s.a,c);let tries=0,later;
+ const defer=()=>{if(later)return;later=btn('Отложить на повторение',()=>{S.later[s.a]=s.prompt||'';save();next()},'',c)};
  const b=btn('Записать',async()=>{
   if(rec?.state==='recording')return rec.stop();
   speechSynthesis.cancel();
@@ -137,23 +169,24 @@ function speakTask(s,c){
      await ctx.close();
      const heard=(await m(audio)).text.trim(),got=norm(heard).split(' ');
      if(!status.isConnected)return;
-     const ok=norm(s.a).split(' ').filter(w=>!s.skip?.includes(w)).every(w=>got.some(g=>near(w,g)));
-     if(ok){status.textContent='';b.textContent='Готово';result(s,true,'Распознано: «'+heard+'». Это проверка слов, а не акцента.');return}
-     status.textContent='Распознано: «'+heard+'». Скажите ещё раз чуть громче или нажмите «Пропустить». Это не считается ошибкой.';
-    }catch(e){status.textContent='Ошибка распознавания: '+e.message}
+     const missing=norm(s.a).split(' ').filter(w=>!s.skip?.includes(w)&&!got.some(g=>near(w,g))),ok=!missing.length;
+     target.textContent='';s.a.split(' ').forEach(w=>{el('span',w,norm(w).split(' ').some(x=>missing.includes(x))?'miss':'',target);target.append(' ')});
+     if(ok){delete S.later[s.a];save();status.textContent='';b.textContent='Готово';result(s,true,'Распознано: «'+heard+'». Это проверка слов, а не акцента.');return}
+     status.textContent='Распознано: «'+heard+'». Подчёркнутые слова не распознаны. Послушайте и повторите ещё раз.';if(++tries>=3)defer();
+    }catch(e){status.textContent='Ошибка распознавания: '+e.message;defer()}
     b.disabled=false;
    };
    rec.start();b.textContent='Стоп';status.textContent='Говорите, затем нажмите «Стоп»';
-  }catch(e){status.textContent='Нет доступа к микрофону: '+e.name}
+  }catch(e){status.textContent='Нет доступа к микрофону: '+e.name;defer()}
  },'main',c);
  const status=el('p','','mute',c);
- btn('Пропустить',next,'',c);
+ btn('Не могу сейчас говорить',()=>{S.later[s.a]=s.prompt||'';save();next()},'',c);
 }
 function finish(){
  const score=total?Math.round(right/total*100):0;
- S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
+ S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});if(lessonId&&score>=80)S.passed[lessonId]=true;save();
  document.body.classList.remove('lesson');clear('Урок пройден');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
- el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат.');
+ el('p',score<80?(lessonId?'Нужно 80%, чтобы открыть следующую тему. Пройдите урок ещё раз.':'Стоит повторить ещё раз.'):(lessonId?'Тема усвоена.':'Хороший результат.'));
  btn('На главную',()=>go('home'),'main');
 }
 
@@ -171,10 +204,15 @@ const views={
   tile('Правила чтения',()=>go('rules'));
   tile('Сочетания букв',()=>start(reading,'Сочетания букв','#b56510'));
   tile('Цифры 0–10',()=>start(numbers,'Цифры 0–10','#16805c'));
-  lessons.forEach(l=>tile(l.title,()=>start(()=>themed(l),l.title,l.color)));},
- review(){clear('Повторение');const n=review().length;
+  el('p','Длительность урока (примерно)','mute');const r=el('div','','row');
+  [15,30,45].forEach(m=>btn(m+' мин',()=>{S.minutes=m;save();go('lessons')},S.minutes===m?'main':'',r));
+  el('p','A0. Тема открывается после 80% в предыдущей.','mute');
+  lessons.forEach((l,n)=>{const open=!n||S.passed[l.id]||S.passed[lessons[n-1].id];
+   const t=btn((open?(S.passed[l.id]?'✓ ':''):'🔒 ')+l.title,()=>start(()=>themed(l),l.title,l.color,l.id),'tile');t.disabled=!open});},
+ review(){clear('Повторение');const n=review().length,later=Object.entries(S.later);
   el('p',n?'Слов к повторению сейчас: '+due().length+(due().length?'':'. Можно повторить изученные.'):'Сначала пройдите урок с новыми словами.','card');
-  if(n)btn('Начать',()=>start(review,'Повторение','#8a5cd1'),'main');},
+  if(n)btn('Начать',()=>start(review,'Повторение'),'main');
+  if(later.length)btn('Отложенные фразы: '+later.length,()=>start(()=>later.map(([a,prompt])=>({type:'speak',a,prompt,skip:['yana']})),'Проговаривание'));},
  abc(){clear('Алфавит');el('p','Нажмите букву, чтобы услышать её название.','mute');const r=el('div','','row');[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((l,n)=>btn(l+l.toLowerCase(),()=>say(n===25&&S.accent==='en-GB'?'zed':'ay,bee,see,dee,ee,eff,gee,aitch,eye,jay,kay,el,em,en,oh,pee,cue,are,ess,tee,you,vee,double you,ex,why,zee'.split(',')[n],.8),'',r))},
  dict(){clear('Словарь');const list=WORDS.filter(w=>S.words[w[0]]);if(!list.length)el('p','Слова появятся после карточек урока.');
   list.forEach(([en,ru,tr,ex])=>{const c=el('div','','card'),d=S.words[en];el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);el('p','Изучено '+d.date+', усвоение '+d.box+' из 5','mute',c);sound(en,c)})},
@@ -183,7 +221,7 @@ const views={
   btn('Голос: '+(S.accent==='en-US'?'американский':'британский'),()=>{S.accent=S.accent==='en-US'?'en-GB':'en-US';save();go('settings')});
   btn('Сохранить резервную копию',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-backup.json';a.click()},'main');
   const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
-  f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S=d;save();go('home')}catch{alert('Это не файл резервной копии')}};}
+  f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S={passed:{},later:{},minutes:15,...d};migrate();save();go('home')}catch{alert('Это не файл резервной копии')}};}
 };
 const go=v=>{if(rec?.state==='recording')rec.stop();document.body.classList.remove('lesson');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
