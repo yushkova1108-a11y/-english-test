@@ -14,7 +14,8 @@ body.lesson{padding-bottom:360px}.lesson nav{display:none}
 h1{font-size:28px;margin:0 0 8px}.big{font-size:28px;font-weight:700}.mute{color:var(--mute)}
 .card{border:2px solid var(--line);border-radius:18px;padding:14px;margin-top:14px}
 button,input,.file{box-sizing:border-box;width:100%;min-height:54px;margin-top:10px;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--bg);color:var(--ink);font:700 17px ui-rounded,-apple-system,sans-serif;padding:8px 12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button:active{transform:translateY(3px);border-bottom-width:2px}button:disabled{opacity:.5}
+button:active,button.press{transform:translateY(3px) scale(.97);border-bottom-width:2px;background:var(--acc);border-color:var(--deep);color:#1d1418}
+button.main:active,button.main.press{background:var(--deep)}button:disabled{opacity:.5}
 button.main{background:var(--acc);border-color:var(--acc);border-bottom-color:var(--deep);color:#1d1418}
 .tile{display:flex;align-items:center;gap:14px;text-align:left;min-height:70px;border-color:var(--line)!important}.tile span{font-size:28px;filter:saturate(.6)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto;flex:1;min-width:56px}
@@ -187,6 +188,9 @@ const views={
 const go=v=>{if(rec?.state==='recording')rec.stop();document.body.classList.remove('lesson');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 go('home');
+// iPhone показывает нажатие только при наличии touchstart; подсветка держится, чтобы быстрый тап был виден
+addEventListener('touchstart',()=>{},{passive:true});
+addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.classList.add('press');setTimeout(()=>b.classList.remove('press'),220)},{passive:true});
 </script>
 </body>
 </html>
