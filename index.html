@@ -21,6 +21,7 @@ input{border:2px solid var(--acc);background:var(--card)}
 nav{position:fixed;inset:auto 0 0;display:flex;gap:4px;background:var(--card);padding:4px 8px env(safe-area-inset-bottom)}
 nav button{font-size:13px;margin:0}
 .ok{color:var(--acc);font-weight:600}.no{color:var(--bad);font-weight:600}
+button:disabled{opacity:.45}
 progress{width:100%;accent-color:var(--acc)}
 .file{display:block;text-align:center;line-height:36px}
 </style>
@@ -53,17 +54,23 @@ const lesson=()=>[
  choice('Что вы услышали?','Thank you',['Thank you','Goodbye','Your name'],'Thank you значит «спасибо».','thank you','Thank you'),
  choice('Выберите перевод: «нет»','no',['yes','my','no'],'No значит «нет», yes значит «да».','no'),
  {type:'build',q:'Соберите: «Меня зовут Анна»',a:'My name is Anna',why:'Порядок: чьё (my), что (name), is, само имя.'},
- {type:'text',q:'Вставьте слово: What is ___ name? (ваше)',a:'your',why:'Your значит «ваш», my значит «мой».',word:'your'},
- {type:'text',q:'Напишите по-английски: «до свидания»',a:'goodbye',why:'Goodbye пишется слитно.',word:'goodbye'},
+ choice('Что пропущено: What is ___ name? (ваше)','your',['my','your','yes'],'Your значит «ваш», my значит «мой».','your'),
+ choice('Как по-английски «до свидания»?','Goodbye',['Hello','Goodbye','Name'],'Goodbye говорят при прощании.','goodbye'),
  {type:'speak',a:'Hello'},
  {type:'speak',a:'Thank you very much'},
  {type:'speak',a:'My name is Yana',skip:['yana']},
- {type:'text',q:'Послушайте и напишите слово',a:'name',audio:'name',why:'Name значит «имя», буква e в конце не читается.',word:'name'}
+ choice('Послушайте. Что значит это слово?','имя',['имя','да','спасибо'],'Name значит «имя».','name','name')
 ];
+const NUMS=[['zero','ˈzɪərəʊ','зироу'],['one','wʌn','уан'],['two','tuː','ту'],['three','θriː','фри, кончик языка между зубами'],['four','fɔː','фо'],['five','faɪv','файв'],['six','sɪks','сикс'],['seven','ˈsevən','сэвн'],['eight','eɪt','эйт'],['nine','naɪn','найн'],['ten','ten','тэн']];
+const numbers=()=>[...NUMS.map(([w,tr,ru],n)=>({type:'info',title:n+' — '+w,text:'['+tr+']\nПримерно: '+ru,audio:w})),
+ ...shuffle(NUMS.map((x,n)=>[x[0],n])).map(([w,n])=>choice('Послушайте и выберите цифру',String(n),shuffle([String(n),String((n+3)%11),String((n+7)%11)]),n+' по-английски '+w,null,w))];
+const RULES=[['sh','ш','ʃ','ship','shop'],['ch','ч','tʃ','chair','chat'],['th','язык между зубами: глухой или звонкий звук','θ, ð','three','this'],['ph','ф','f','phone','photo'],['ck','к','k','black','clock'],['ee','долгое «и»','iː','see','green'],['oo','долгое «у» (в book и look короткое)','uː','food','moon'],['a + согласная + e','«эй», буква e на конце молчит','eɪ','name','cake'],['i + согласная + e','«ай», буква e на конце молчит','aɪ','five','nine']];
+const reading=()=>[...RULES.map(([k,ru,tr,x,y])=>({type:'info',title:k,text:'Обычно читается: '+ru+' ['+tr+']\nПримеры: '+x+', '+y,audio:x+'. '+y})),
+ ...shuffle(RULES.slice(0,7)).map(([k,ru,tr,x])=>choice('Какое сочетание есть в услышанном слове?',k,shuffle([k,...shuffle(RULES.slice(0,7).filter(r=>r[0]!==k)).slice(0,2).map(r=>r[0])]),'Это слово '+x+': '+k+' читается как «'+ru+'».',null,x))];
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 
-let queue=[],i=0,right=0,total=0,started=0;
-function start(){queue=lesson();i=right=total=0;started=Date.now();step()}
+let queue=[],i=0,right=0,total=0,started=0,title='';
+function start(make=lesson,name='Приветствие и имя'){title=name;queue=make();i=right=total=0;started=Date.now();step()}
 function next(){i++;step()}
 function result(s,ok,extra){
  if(!s.retry){total++;if(ok)right++;if(s.word)grade(s.word,ok)}
@@ -77,14 +84,14 @@ function result(s,ok,extra){
 }
 function step(){
  if(i>=queue.length)return finish();
- const s=queue[i];clear('Урок 1');
+ const s=queue[i];clear(title);
  const p=el('progress');p.max=queue.length;p.value=i;
  const c=el('div','','card');
  if(s.type==='card'){
   const [en,ru,tr,ex]=s.w;el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);sound(en,c);
   btn('Запомнила, дальше',()=>{S.words[en]??={box:0,due:Date.now()+DAY,date:new Date().toLocaleDateString('ru')};save();next()},'main',c);
  }else if(s.type==='info'){
-  el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';sound(s.audio,c);btn('Понятно, к практике',next,'main',c);
+  el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';sound(s.audio,c);btn('Дальше',next,'main',c);
  }else if(s.type==='choice'){
   el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
   let done;s.opts.forEach(o=>btn(o,()=>{if(done)return;done=true;result(s,o===s.a)},'',c));
@@ -100,12 +107,15 @@ function step(){
  }else speakTask(s,c);
 }
 
-let asr,rec;
-async function model(status){
- if(asr)return asr;status.textContent='Загружаю распознавание…';
- const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
- return asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny.en',{dtype:'q8',device:'wasm'});
+let asr,rec,loading='';
+function model(){
+ return asr??=(async()=>{
+  loading='Загружаю распознавание…';
+  const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
+  return pipeline('automatic-speech-recognition','onnx-community/whisper-tiny.en',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress')loading='Загрузка модели: '+Math.round(p.progress)+'%. Не закрывайте приложение.'}});
+ })().catch(e=>{asr=null;throw e});
 }
+const near=(a,b)=>{if(a===b)return true;if(a.length<4||Math.abs(a.length-b.length)>1)return false;let i=0;while(a[i]===b[i])i++;return [[1,1],[1,0],[0,1]].some(([x,y])=>a.slice(i+x)===b.slice(i+y))};
 function speakTask(s,c){
  el('p','Повторите вслух','',c);el('div',s.a,'big',c);sound(s.a,c);
  const b=btn('Записать',async()=>{
@@ -119,15 +129,17 @@ function speakTask(s,c){
     if(!status.isConnected)return;
     b.disabled=true;b.textContent='Записать';
     try{
-     const m=await model(status);status.textContent='Распознаю…';
+     const tick=setInterval(()=>status.textContent=loading,300);
+     let m;try{m=await model()}finally{clearInterval(tick)}
+     status.textContent='Распознаю…';
      const ctx=new AudioContext({sampleRate:16000});
      const audio=(await ctx.decodeAudioData(await new Blob(chunks,{type:rec.mimeType}).arrayBuffer())).getChannelData(0);
      await ctx.close();
      const heard=(await m(audio)).text.trim(),got=norm(heard).split(' ');
      if(!status.isConnected)return;
-     const ok=norm(s.a).split(' ').filter(w=>!s.skip?.includes(w)).every(w=>got.includes(w));
-     status.textContent='';
-     result(s,ok,'Распознано: «'+heard+'». Это проверка слов, а не акцента.');
+     const ok=norm(s.a).split(' ').filter(w=>!s.skip?.includes(w)).every(w=>got.some(g=>near(w,g)));
+     if(ok){status.textContent='';b.textContent='Готово';result(s,true,'Распознано: «'+heard+'». Это проверка слов, а не акцента.');return}
+     status.textContent='Распознано: «'+heard+'». Скажите ещё раз чуть громче или нажмите «Пропустить». Это не считается ошибкой.';
     }catch(e){status.textContent='Ошибка распознавания: '+e.message}
     b.disabled=false;
    };
@@ -135,13 +147,14 @@ function speakTask(s,c){
   }catch(e){status.textContent='Нет доступа к микрофону: '+e.name}
  },'main',c);
  const status=el('p','','mute',c);
+ model().catch(()=>{});
  btn('Пропустить',next,'',c);
 }
 function finish(){
  const score=total?Math.round(right/total*100):0;
- S.history.push({date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
+ S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
  clear('Урок пройден');el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
- el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат. Слова вернутся на повторение завтра.');
+ el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат.');
  btn('На главную',()=>go('home'),'main');
 }
 
@@ -149,8 +162,8 @@ const views={
  home(){clear('Мой английский');const c=el('div','','card'),last=S.history.at(-1);
   el('p','Уровень: A0, начало','',c);el('p','Слов в словаре: '+Object.keys(S.words).length+'. К повторению: '+due().length,'',c);
   el('p',last?'Последний урок: '+last.score+'%, занятий всего: '+S.history.length:'Занятий пока не было','mute',c);
-  btn('Урок 1. Приветствие и имя',start,'main',c);},
- abc(){clear('Алфавит');el('p','Нажмите букву, чтобы услышать её название.','mute');const r=el('div','','row');[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach(l=>btn(l+l.toLowerCase(),()=>say(l,.8),'',r))},
+  btn('1. Алфавит',()=>go('abc'),'main',c);btn('2. Сочетания букв',()=>start(reading,'Сочетания букв'),'main',c);btn('3. Цифры 0–10',()=>start(numbers,'Цифры 0–10'),'main',c);btn('4. Приветствие и имя',()=>start(),'main',c);},
+ abc(){clear('Алфавит');el('p','Нажмите букву, чтобы услышать её название.','mute');const r=el('div','','row');[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((l,n)=>btn(l+l.toLowerCase(),()=>say(n===25&&S.accent==='en-GB'?'zed':'ay,bee,see,dee,ee,eff,gee,aitch,eye,jay,kay,el,em,en,oh,pee,cue,are,ess,tee,you,vee,double you,ex,why,zee'.split(',')[n],.8),'',r))},
  dict(){clear('Словарь');const list=WORDS.filter(w=>S.words[w[0]]);if(!list.length)el('p','Слова появятся после карточек урока.');
   list.forEach(([en,ru,tr,ex])=>{const c=el('div','','card'),d=S.words[en];el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);el('p','Изучено '+d.date+', усвоение '+d.box+' из 5','mute',c);sound(en,c)})},
  settings(){clear('Настройки');
