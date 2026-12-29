@@ -19,7 +19,7 @@ button.main{background:var(--acc);border-color:var(--acc);border-bottom-color:va
 .tile{display:flex;align-items:center;gap:14px;text-align:left;min-height:70px;border-color:var(--line)!important}.tile span{font-size:28px;filter:saturate(.6)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto;flex:1;min-width:56px}
 nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:2px solid var(--line);padding:4px 4px env(safe-area-inset-bottom)}
-nav button{margin:0;padding:4px 0;border:2px solid transparent;font-size:12px;color:var(--mute)}nav span{display:block;font-size:22px}
+nav button{margin:0;padding:4px 0;font-weight:700;border:2px solid transparent;font-size:12px;color:var(--mute)}nav span{display:block;font-size:22px}
 nav .on{border-color:var(--acc);background:var(--tint);color:var(--ink)}
 .top{display:flex;align-items:center;gap:12px}.top .x{width:52px;border:0;font-size:24px;color:var(--mute);margin:0}.mid{flex:1}
 .streak{font-size:14px;font-weight:700;color:var(--acc)}
@@ -34,7 +34,7 @@ progress{appearance:none;width:100%;height:16px}progress::-webkit-progress-bar{b
 </head>
 <body>
 <main id="app"></main>
-<nav><button data-go="home"><span>🏠</span>Главная</button><button data-go="lessons"><span>📚</span>Уроки</button><button data-go="review"><span>🔁</span>Повторить</button><button data-go="dict"><span>🗂️</span>Словарь</button></nav>
+<nav><button data-go="home">Главная</button><button data-go="lessons">Уроки</button><button data-go="review">Повторить</button><button data-go="dict">Словарь</button></nav>
 <script>document.write('<script src="content.js?t='+Date.now()+'"><\/script>')</script>
 <script type="module">
 const {NUMS,RULES,BOOK,lessons}=window.CONTENT||(document.body.textContent='Не найден файл content.js. Загрузите его рядом с index.html.',{});
@@ -44,8 +44,9 @@ let S={words:{},history:[],accent:'en-US'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{alert('Не удалось сохранить прогресс')}};
 let voices=[];const loadVoices=()=>voices=speechSynthesis.getVoices();loadVoices();speechSynthesis.onvoiceschanged=loadVoices;
-let utter;const say=(t,rate=1)=>{const sy=speechSynthesis;if(!voices.length)loadVoices();if(sy.speaking||sy.pending)sy.cancel();sy.resume();
- utter=new SpeechSynthesisUtterance(t);utter.lang=S.accent;utter.rate=rate;const n=S.accent==='en-US'?['Samantha','Саманта']:['Daniel','Дэниэл'];const v=voices.find(v=>n.includes(v.name));if(v)utter.voice=v;sy.speak(utter)};
+let utter,pending;const say=(t,rate=1)=>{const sy=speechSynthesis;clearTimeout(pending);if(!voices.length)loadVoices();
+ const go=()=>{utter=new SpeechSynthesisUtterance(t);utter.lang=S.accent;utter.rate=rate;const n=S.accent==='en-US'?['Samantha','Саманта']:['Daniel','Дэниэл'];const v=voices.find(v=>n.includes(v.name));if(v)utter.voice=v;sy.speak(utter)};
+ if(sy.speaking||sy.pending){sy.cancel();pending=setTimeout(go,120)}else go()};
 const norm=t=>t.toLowerCase().replace(/[’']/g,'').replace(/[^a-zа-яё ]/g,' ').replace(/\s+/g,' ').trim();
 const el=(tag,text,cls,parent=app)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
 const btn=(t,fn,cls,parent)=>{const b=el('button',t,cls,parent);b.onclick=fn;return b};
@@ -64,9 +65,7 @@ const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const ask=w=>choice('Как переводится «'+w[0]+'»?',w[1],shuffle([w[1],...shuffle(WORDS.filter(x=>x[1]!==w[1])).slice(0,2).map(x=>x[1])]),w[0]+' значит «'+w[1]+'»',w[0]);
 const themed=l=>[...due().map(ask),...l.words.map(card),...l.steps.map(x=>({...x}))];
 const review=()=>shuffle(due().length?due():WORDS.filter(w=>S.words[w[0]])).slice(0,15).map(ask);
-let ac,idle;addEventListener('pointerdown',()=>{if(S.sound!==false){ac??=new AudioContext();wake()}});
-function wake(){ac.resume();clearTimeout(idle);idle=setTimeout(()=>ac.suspend(),700)}
-function tone(ok){if(S.sound===false||!ac)return;wake();(ok?[660,880]:[220]).forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+n*.1;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}
+function tone(ok){if(S.sound!==true)return;const ac=new AudioContext();(ok?[660,880]:[220]).forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+n*.1;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)});setTimeout(()=>ac.close(),600)}
 
 let queue=[],i=0,right=0,total=0,started=0,title='',streak=0;
 function start(make,name,color){title=name;streak=0;queue=make();i=right=total=0;started=Date.now();step()}
@@ -77,7 +76,7 @@ function result(s,ok,extra){
  s.retry=true;
  tone(ok);streak=ok?streak+1:0;
  const c=el('div','','sheet '+(ok?'good':'bad'));
- el('p',ok?'✓ Правильно':'Неправильно. Верный ответ: '+s.a,ok?'ok':'no',c);
+ el('p',ok?'Правильно':'Неправильно. Верный ответ: '+s.a,ok?'ok':'no',c);
  el('p',extra||s.why,'',c);
  if(!ok)btn('Повторить сейчас',()=>step(),'',c);
  btn('Дальше',next,'main',c);app.querySelectorAll('.card button').forEach(b=>b.disabled=true);
@@ -152,23 +151,26 @@ function speakTask(s,c){
 function finish(){
  const score=total?Math.round(right/total*100):0;
  S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
- document.body.classList.remove('lesson');clear('Урок пройден');el('div','🎉','party');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
+ document.body.classList.remove('lesson');clear('Урок пройден');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
  el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат.');
  btn('На главную',()=>go('home'),'main');
 }
 
-function tile(icon,name,color,fn){const b=btn('',fn,'tile');b.style.borderColor=color;el('span',icon,'',b);el('b',name,'',b)}
+function tile(name,fn){btn(name,fn,'tile')}
 const views={
+ rules(){clear('Правила');btn('Назад к урокам',()=>go('lessons'));el('p','Откройте тему. Это обычные правила, в английском есть исключения. Русские подсказки примерные.','mute');
+  BOOK.forEach(([head,note,rows])=>{const d=el('details','','card');el('summary',head,'big',d);el('p',note,'mute',d);
+   rows.forEach(([k,how,w])=>{el('p',k+': '+how,'',d);el('div',w,'big',d);sound(w,d)})})},
  home(){clear('Мой английский');const c=el('div','','card'),last=S.history.at(-1);
   el('p','Уровень: A0, начало','',c);el('p','Слов в словаре: '+Object.keys(S.words).length+'. К повторению: '+due().length,'',c);
   el('p',last?'Последний урок: '+(last.title||'Урок 1')+', '+last.score+'%':'Занятий пока не было','mute',c);
-  btn('Перейти к урокам',()=>go('lessons'),'main');btn('⚙️ Настройки',()=>go('settings'));},
+  btn('Перейти к урокам',()=>go('lessons'),'main');btn('Настройки',()=>go('settings'));},
  lessons(){clear('Уроки');
-  tile('🔤','Алфавит','#3b7ddd',()=>go('abc'));
-  tile('📖','Правила чтения','#8a5cd1',()=>go('rules'));
-  tile('🧩','Сочетания букв','#d9822b',()=>start(reading,'Сочетания букв','#b56510'));
-  tile('🔢','Цифры 0–10','#1f9d72',()=>start(numbers,'Цифры 0–10','#16805c'));
-  lessons.forEach(l=>tile(l.icon,l.title,l.color,()=>start(()=>themed(l),l.title,l.color)));},
+  tile('Алфавит',()=>go('abc'));
+  tile('Правила чтения',()=>go('rules'));
+  tile('Сочетания букв',()=>start(reading,'Сочетания букв','#b56510'));
+  tile('Цифры 0–10',()=>start(numbers,'Цифры 0–10','#16805c'));
+  lessons.forEach(l=>tile(l.title,()=>start(()=>themed(l),l.title,l.color)));},
  review(){clear('Повторение');const n=review().length;
   el('p',n?'Слов к повторению сейчас: '+due().length+(due().length?'':'. Можно повторить изученные.'):'Сначала пройдите урок с новыми словами.','card');
   if(n)btn('Начать',()=>start(review,'Повторение','#8a5cd1'),'main');},
@@ -176,7 +178,7 @@ const views={
  dict(){clear('Словарь');const list=WORDS.filter(w=>S.words[w[0]]);if(!list.length)el('p','Слова появятся после карточек урока.');
   list.forEach(([en,ru,tr,ex])=>{const c=el('div','','card'),d=S.words[en];el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);el('p','Изучено '+d.date+', усвоение '+d.box+' из 5','mute',c);sound(en,c)})},
  settings(){clear('Настройки');
-  btn('Звуки ответов: '+(S.sound===false?'выключены':'включены'),()=>{S.sound=S.sound===false;save();go('settings')});
+  btn('Звуки ответов: '+(S.sound===true?'включены':'выключены'),()=>{S.sound=S.sound!==true;save();go('settings')});
   btn('Голос: '+(S.accent==='en-US'?'американский':'британский'),()=>{S.accent=S.accent==='en-US'?'en-GB':'en-US';save();go('settings')});
   btn('Сохранить резервную копию',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-backup.json';a.click()},'main');
   const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
