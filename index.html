@@ -4,131 +4,164 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Тест голоса">
-<title>Тест голоса</title>
+<meta name="apple-mobile-web-app-title" content="Мой английский">
+<title>Мой английский</title>
 <style>
-:root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#17302b;--acc:#1f6f5f;--on:#fff;--mute:#566b66}
-@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#1a2f2a;--ink:#e6f1ed;--acc:#7fd1bb;--on:#10201c;--mute:#a3bbb4}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
-h1{font:600 28px ui-rounded,-apple-system,sans-serif;margin:0 0 4px}
-h2{font-size:19px;margin:0 0 6px}
-p{margin:4px 0;color:var(--mute)}
-section{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}
-button{width:100%;min-height:52px;margin-top:8px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font:600 17px -apple-system,sans-serif}
-output{display:block;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
-audio{width:100%;margin-top:8px}
+:root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#17302b;--acc:#1f6f5f;--on:#fff;--mute:#566b66;--soft:#dbe9e4;--bad:#a8432f}
+@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#1a2f2a;--ink:#e6f1ed;--acc:#7fd1bb;--on:#10201c;--mute:#a3bbb4;--soft:#27443c;--bad:#ff9d86}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font:600 28px ui-rounded,-apple-system,sans-serif;margin:0 0 8px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}
+.big{font:600 26px ui-rounded,-apple-system,sans-serif}
+.mute{color:var(--mute);margin:4px 0}
+button,input,.file{box-sizing:border-box;width:100%;min-height:52px;margin-top:8px;border-radius:12px;border:0;font:600 17px -apple-system,sans-serif;background:var(--soft);color:var(--ink);padding:8px 12px}
+button.main{background:var(--acc);color:var(--on)}
+input{border:2px solid var(--acc);background:var(--card)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto;flex:1;min-width:56px}
+nav{position:fixed;inset:auto 0 0;display:flex;gap:4px;background:var(--card);padding:4px 8px env(safe-area-inset-bottom)}
+nav button{font-size:13px;margin:0}
+.ok{color:var(--acc);font-weight:600}.no{color:var(--bad);font-weight:600}
+progress{width:100%;accent-color:var(--acc)}
+.file{display:block;text-align:center;line-height:36px}
 </style>
 </head>
 <body>
-<h1>Тест голоса</h1>
-<p>Пройдите шаги по порядку, потом скопируйте отчёт.</p>
-
-<section><h2>1. Озвучка</h2>
-<button data-say="en-US,1">Американский, обычно</button>
-<button data-say="en-US,0.6">Американский, медленно</button>
-<button data-say="en-GB,1">Британский, обычно</button>
-<output id="tts"></output></section>
-
-<section><h2>2. Микрофон</h2>
-<p>Скажите: Hello, my name is Yana. Затем нажмите «Стоп».</p>
-<button id="rec">Записать</button>
-<audio id="player" controls hidden></audio>
-<output id="mic"></output></section>
-
-<section><h2>3. Распознавание iPhone</h2>
-<p>Проверьте до и после прослушивания своей записи.</p>
-<button id="sr">Сказать фразу</button>
-<output id="sro"></output></section>
-
-<section><h2>4. Распознавание Whisper</h2>
-<p>Распознаёт запись из шага 2. В первый раз скачает модель (десятки МБ), лучше по Wi‑Fi.</p>
-<button id="wh">Распознать запись</button>
-<output id="who"></output></section>
-
-<section><h2>Отчёт</h2>
-<button id="copy">Скопировать отчёт</button>
-<output id="rep"></output></section>
-
+<main id="app"></main>
+<nav><button data-go="home">Главная</button><button data-go="abc">Алфавит</button><button data-go="dict">Словарь</button><button data-go="settings">Настройки</button></nav>
 <script type="module">
-const $=id=>document.getElementById(id);
-const log=[];
-const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-log.push('Режим: '+(standalone?'с экрана «Домой»':'вкладка браузера'),navigator.userAgent);
-const show=(id,t)=>{$(id).textContent=t;log.push(id+': '+t)};
+const app=document.getElementById('app'),KEY='english-v1',DAY=864e5;
+const WORDS=[['hello','привет, здравствуйте','həˈləʊ','Hello, Anna!'],['goodbye','до свидания','ˌɡʊdˈbaɪ','Goodbye, Tom!'],['yes','да','jes','Yes, I am.'],['no','нет','nəʊ','No, thank you.'],['thank you','спасибо','ˈθæŋk juː','Thank you very much.'],['name','имя','neɪm','My name is Kate.'],['my','мой, моя','maɪ','This is my name.'],['your','ваш, твой','jɔː','What is your name?']];
+let S={words:{},history:[],accent:'en-US'};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{alert('Не удалось сохранить прогресс')}};
+const say=(t,rate=1)=>{const u=new SpeechSynthesisUtterance(t);u.lang=S.accent;u.rate=rate;const v=speechSynthesis.getVoices().find(v=>v.name===(S.accent==='en-US'?'Samantha':'Daniel')||v.name===(S.accent==='en-US'?'Саманта':'Дэниэл'));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)};
+const norm=t=>t.toLowerCase().replace(/[’']/g,'').replace(/[^a-zа-яё ]/g,' ').replace(/\s+/g,' ').trim();
+const el=(tag,text,cls,parent=app)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
+const btn=(t,fn,cls,parent)=>{const b=el('button',t,cls,parent);b.onclick=fn;return b};
+const sound=(t,parent)=>{const r=el('div','','row',parent);btn('Слушать',()=>say(t),'',r);btn('Медленно',()=>say(t,.6),'',r)};
+const clear=title=>{app.textContent='';scrollTo(0,0);el('h1',title)};
+const due=()=>WORDS.filter(w=>S.words[w[0]]&&S.words[w[0]].due<=Date.now());
+function grade(word,ok){const w=S.words[word];if(!w)return;w.box=ok?Math.min(w.box+1,5):0;w.due=Date.now()+[0,1,3,7,14,30][w.box]*DAY;save()}
 
-document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{
-  if(!window.speechSynthesis)return show('tts','Озвучка недоступна');
-  const [lang,rate]=b.dataset.say.split(',');
-  const u=new SpeechSynthesisUtterance('Hello! Nice to meet you. How are you today?');
-  u.lang=lang;u.rate=+rate;
-  const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')===lang);
-  if(v)u.voice=v;
-  u.onstart=()=>show('tts','Играет: '+lang+', '+(v?v.name:'голос по умолчанию'));
-  u.onerror=e=>show('tts','Ошибка: '+e.error);
-  speechSynthesis.cancel();speechSynthesis.speak(u);
-});
+const card=w=>({type:'card',w});
+const choice=(q,a,opts,why,word,audio)=>({type:'choice',q,a,opts,why,word,audio});
+const lesson=()=>[
+ ...due().map(w=>choice('Повторение. Как переводится «'+w[0]+'»?',w[1],shuffle([w[1],...shuffle(WORDS.filter(x=>x!==w)).slice(0,2).map(x=>x[1])]),w[0]+' значит «'+w[1]+'»',w[0])),
+ ...WORDS.map(card),
+ {type:'info',title:'Как назвать своё имя',text:'My name is Anna. Меня зовут Анна.\nДословно: моё имя есть Анна.\n\nWhat is your name? Как вас зовут?\n\nВ английском предложении нужен глагол. Здесь это is (есть).',audio:'My name is Anna. What is your name?'},
+ choice('Как поздороваться?','Hello',['Goodbye','Hello','Thank you'],'Hello говорят при встрече, goodbye при прощании.','hello'),
+ choice('Что вы услышали?','Thank you',['Thank you','Goodbye','Your name'],'Thank you значит «спасибо».','thank you','Thank you'),
+ choice('Выберите перевод: «нет»','no',['yes','my','no'],'No значит «нет», yes значит «да».','no'),
+ {type:'build',q:'Соберите: «Меня зовут Анна»',a:'My name is Anna',why:'Порядок: чьё (my), что (name), is, само имя.'},
+ {type:'text',q:'Вставьте слово: What is ___ name? (ваше)',a:'your',why:'Your значит «ваш», my значит «мой».',word:'your'},
+ {type:'text',q:'Напишите по-английски: «до свидания»',a:'goodbye',why:'Goodbye пишется слитно.',word:'goodbye'},
+ {type:'speak',a:'Hello'},
+ {type:'speak',a:'Thank you very much'},
+ {type:'speak',a:'My name is Yana',skip:['yana']},
+ {type:'text',q:'Послушайте и напишите слово',a:'name',audio:'name',why:'Name значит «имя», буква e в конце не читается.',word:'name'}
+];
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 
-let recorder,blob;
-$('rec').onclick=async()=>{
-  if(recorder?.state==='recording')return recorder.stop();
+let queue=[],i=0,right=0,total=0,started=0;
+function start(){queue=lesson();i=right=total=0;started=Date.now();step()}
+function next(){i++;step()}
+function result(s,ok,extra){
+ if(!s.retry){total++;if(ok)right++;if(s.word)grade(s.word,ok)}
+ if(!ok&&!s.retry)queue.push({...s,retry:true});
+ s.retry=true;
+ const c=el('div','','card');
+ el('p',ok?'Правильно':'Неправильно. Верный ответ: '+s.a,ok?'ok':'no',c);
+ el('p',extra||s.why,'',c);
+ if(!ok)btn('Повторить сейчас',()=>step(),'',c);
+ btn('Дальше',next,'main',c);c.scrollIntoView();
+}
+function step(){
+ if(i>=queue.length)return finish();
+ const s=queue[i];clear('Урок 1');
+ const p=el('progress');p.max=queue.length;p.value=i;
+ const c=el('div','','card');
+ if(s.type==='card'){
+  const [en,ru,tr,ex]=s.w;el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);sound(en,c);
+  btn('Запомнила, дальше',()=>{S.words[en]??={box:0,due:Date.now()+DAY,date:new Date().toLocaleDateString('ru')};save();next()},'main',c);
+ }else if(s.type==='info'){
+  el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';sound(s.audio,c);btn('Понятно, к практике',next,'main',c);
+ }else if(s.type==='choice'){
+  el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
+  let done;s.opts.forEach(o=>btn(o,()=>{if(done)return;done=true;result(s,o===s.a)},'',c));
+ }else if(s.type==='build'){
+  el('p',s.q,'',c);const out=el('div','…','big',c),bank=el('div','','row',c),picked=[];
+  shuffle(s.a.split(' ')).forEach(w=>btn(w,e=>{picked.push(w);e.target.disabled=true;out.textContent=picked.join(' ')},'',bank));
+  btn('Сбросить',step,'',c);
+  const check=btn('Проверить',()=>{check.disabled=true;result(s,picked.join(' ')===s.a)},'main',c);
+ }else if(s.type==='text'){
+  el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
+  const inp=el('input','','',c);inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
+  const check=btn('Проверить',()=>{if(!norm(inp.value))return;check.disabled=true;result(s,norm(inp.value)===s.a)},'main',c);
+ }else speakTask(s,c);
+}
+
+let asr,rec;
+async function model(status){
+ if(asr)return asr;status.textContent='Загружаю распознавание…';
+ const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
+ return asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny.en',{dtype:'q8',device:'wasm'});
+}
+function speakTask(s,c){
+ el('p','Повторите вслух','',c);el('div',s.a,'big',c);sound(s.a,c);
+ const b=btn('Записать',async()=>{
+  if(rec?.state==='recording')return rec.stop();
+  speechSynthesis.cancel();
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    const chunks=[];
-    recorder=new MediaRecorder(stream);
-    recorder.ondataavailable=e=>chunks.push(e.data);
-    recorder.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop());
-      blob=new Blob(chunks,{type:recorder.mimeType});
-      $('player').src=URL.createObjectURL(blob);$('player').hidden=false;
-      $('rec').textContent='Записать';
-      show('mic','Записано: '+Math.round(blob.size/1024)+' КБ, '+blob.type+'. Прослушайте.');
-    };
-    recorder.start();$('rec').textContent='Стоп';show('mic','Идёт запись…');
-  }catch(e){show('mic','Микрофон недоступен: '+e.name+'. Разрешите доступ в настройках.')}
-};
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
+   rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);
+   rec.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());
+    if(!status.isConnected)return;
+    b.disabled=true;b.textContent='Записать';
+    try{
+     const m=await model(status);status.textContent='Распознаю…';
+     const ctx=new AudioContext({sampleRate:16000});
+     const audio=(await ctx.decodeAudioData(await new Blob(chunks,{type:rec.mimeType}).arrayBuffer())).getChannelData(0);
+     await ctx.close();
+     const heard=(await m(audio)).text.trim(),got=norm(heard).split(' ');
+     if(!status.isConnected)return;
+     const ok=norm(s.a).split(' ').filter(w=>!s.skip?.includes(w)).every(w=>got.includes(w));
+     status.textContent='';
+     result(s,ok,'Распознано: «'+heard+'». Это проверка слов, а не акцента.');
+    }catch(e){status.textContent='Ошибка распознавания: '+e.message}
+    b.disabled=false;
+   };
+   rec.start();b.textContent='Стоп';status.textContent='Говорите, затем нажмите «Стоп»';
+  }catch(e){status.textContent='Нет доступа к микрофону: '+e.name}
+ },'main',c);
+ const status=el('p','','mute',c);
+ btn('Пропустить',next,'',c);
+}
+function finish(){
+ const score=total?Math.round(right/total*100):0;
+ S.history.push({date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
+ clear('Урок пройден');el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
+ el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат. Слова вернутся на повторение завтра.');
+ btn('На главную',()=>go('home'),'main');
+}
 
-$('sr').onclick=()=>{
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR)return show('sro','Распознавания нет в этом режиме');
-  const r=new SR();r.lang='en-US';r.interimResults=false;
-  let done=false;
-  const end=t=>{if(done)return;done=true;clearTimeout(timer);show('sro',t)};
-  const timer=setTimeout(()=>{end('Зависло: 12 секунд без результата');r.abort()},12000);
-  r.onresult=e=>end('Услышано: '+e.results[0][0].transcript);
-  r.onerror=e=>end('Ошибка: '+e.error);
-  r.onend=()=>end('Остановилось без результата');
-  show('sro','Говорите…');
-  try{r.start()}catch(e){end('Не запустилось: '+e.message)}
+const views={
+ home(){clear('Мой английский');const c=el('div','','card'),last=S.history.at(-1);
+  el('p','Уровень: A0, начало','',c);el('p','Слов в словаре: '+Object.keys(S.words).length+'. К повторению: '+due().length,'',c);
+  el('p',last?'Последний урок: '+last.score+'%, занятий всего: '+S.history.length:'Занятий пока не было','mute',c);
+  btn('Урок 1. Приветствие и имя',start,'main',c);},
+ abc(){clear('Алфавит');el('p','Нажмите букву, чтобы услышать её название.','mute');const r=el('div','','row');[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach(l=>btn(l+l.toLowerCase(),()=>say(l,.8),'',r))},
+ dict(){clear('Словарь');const list=WORDS.filter(w=>S.words[w[0]]);if(!list.length)el('p','Слова появятся после карточек урока.');
+  list.forEach(([en,ru,tr,ex])=>{const c=el('div','','card'),d=S.words[en];el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);el('p','Изучено '+d.date+', усвоение '+d.box+' из 5','mute',c);sound(en,c)})},
+ settings(){clear('Настройки');
+  btn('Голос: '+(S.accent==='en-US'?'американский':'британский'),()=>{S.accent=S.accent==='en-US'?'en-GB':'en-US';save();go('settings')});
+  btn('Сохранить резервную копию',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-backup.json';a.click()},'main');
+  const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
+  f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S=d;save();go('home')}catch{alert('Это не файл резервной копии')}};}
 };
-
-let asr;
-$('wh').onclick=async()=>{
-  if(!blob)return show('who','Сначала сделайте запись в шаге 2');
-  $('wh').disabled=true;
-  try{
-    if(!asr){
-      show('who','Загружаю модель…');
-      const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
-      asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny.en',{dtype:'q8',device:'wasm',
-        progress_callback:p=>{if(p.status==='progress')$('who').textContent='Загрузка: '+p.file+' '+Math.round(p.progress)+'%'}});
-    }
-    show('who','Распознаю…');
-    const ctx=new AudioContext({sampleRate:16000});
-    const audio=(await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0);
-    await ctx.close();
-    const t0=performance.now();
-    const out=await asr(audio);
-    show('who','Услышано: '+out.text.trim()+'\nВремя: '+((performance.now()-t0)/1000).toFixed(1)+' с');
-  }catch(e){show('who','Ошибка: '+e.message)}
-  $('wh').disabled=false;
-};
-
-$('copy').onclick=async()=>{
-  const text=log.join('\n');
-  $('rep').textContent=text;
-  try{await navigator.clipboard.writeText(text);$('copy').textContent='Скопировано'}
-  catch{$('copy').textContent='Выделите текст ниже и скопируйте'}
-};
+const go=v=>{if(rec?.state==='recording')rec.stop();views[v]()};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+go('home');
 </script>
 </body>
 </html>
