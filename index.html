@@ -7,25 +7,28 @@
 <meta name="apple-mobile-web-app-title" content="Мой английский">
 <title>Мой английский</title>
 <style>
-:root{color-scheme:light;--ink:#1d2433;--acc:#4356d6;--mute:#66708a;--soft:#f0f2f8}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.45 -apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
-h1{font:700 28px ui-rounded,-apple-system,sans-serif;margin:0 0 8px;color:var(--acc)}
-.card{border:1px solid #e3e7f0;border-radius:18px;padding:14px;margin-top:12px;box-shadow:0 4px 14px #1d243310}
-.big{font:700 26px ui-rounded,-apple-system,sans-serif}.mute{color:var(--mute)}
-button,input,.file{box-sizing:border-box;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:0;font:600 17px -apple-system,sans-serif;background:var(--soft);color:var(--ink);padding:8px 12px;transition:transform .08s,filter .08s;touch-action:manipulation}
-button:active{transform:scale(.95);filter:brightness(.92)}button:disabled{opacity:.45}
-button.main{background:var(--acc);color:#fff}
-.tile{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid;min-height:68px}.tile span{font-size:28px}
+:root{color-scheme:light dark;--bg:#fff;--ink:#27313a;--mute:#6b7782;--line:#e2e5e9;--acc:#c46f8a;--deep:#9d526b;--tint:#f8e9ee;--bad:#b5655a;--badbg:#f6e7e4}
+@media(prefers-color-scheme:dark){:root{--bg:#162028;--ink:#eef3f6;--mute:#9aa8b2;--line:#38464f;--acc:#d48aa2;--deep:#a9627a;--tint:#33262f;--bad:#dd9187;--badbg:#35282a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,-apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+body.lesson{padding-bottom:360px}.lesson nav{display:none}
+h1{font-size:28px;margin:0 0 8px}.big{font-size:28px;font-weight:700}.mute{color:var(--mute)}
+.card{border:2px solid var(--line);border-radius:18px;padding:14px;margin-top:14px}
+button,input,.file{box-sizing:border-box;width:100%;min-height:54px;margin-top:10px;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--bg);color:var(--ink);font:700 17px ui-rounded,-apple-system,sans-serif;padding:8px 12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(3px);border-bottom-width:2px}button:disabled{opacity:.5}
+button.main{background:var(--acc);border-color:var(--acc);border-bottom-color:var(--deep);color:#1d1418}
+.tile{display:flex;align-items:center;gap:14px;text-align:left;min-height:70px;border-color:var(--line)!important}.tile span{font-size:28px;filter:saturate(.6)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto;flex:1;min-width:56px}
-nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid #e3e7f0;padding:4px 4px env(safe-area-inset-bottom)}
-nav button{margin:0;padding:4px 0;background:none;font-size:12px;color:var(--mute)}nav span{display:block;font-size:22px}
-nav .on{color:var(--acc);background:var(--soft)}
-.good{border:2px solid #1f9d72;background:#eefaf5;animation:pop .3s}.bad{border:2px solid #d64550;background:#fff1f2;animation:shake .35s}
-.ok{color:#137a57;font-weight:700}.no{color:#b32d38;font-weight:700}
-.party{font-size:80px;text-align:center;animation:pop .8s}
-progress{width:100%;accent-color:var(--acc)}.file{display:block;text-align:center;line-height:36px}
-@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}}
-@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:2px solid var(--line);padding:4px 4px env(safe-area-inset-bottom)}
+nav button{margin:0;padding:4px 0;border:2px solid transparent;font-size:12px;color:var(--mute)}nav span{display:block;font-size:22px}
+nav .on{border-color:var(--acc);background:var(--tint);color:var(--ink)}
+.top{display:flex;align-items:center;gap:12px}.top .x{width:52px;border:0;font-size:24px;color:var(--mute);margin:0}.mid{flex:1}
+.streak{font-size:14px;font-weight:700;color:var(--acc)}
+progress{appearance:none;width:100%;height:16px}progress::-webkit-progress-bar{background:var(--line);border-radius:9px}progress::-webkit-progress-value{background:var(--acc);border-radius:9px}
+.sheet{position:fixed;inset:auto 0 0;max-height:60vh;overflow:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:up .2s}
+.good{background:var(--tint)}.bad{background:var(--badbg)}.bad button.main{background:var(--bad);border-color:var(--bad)}
+.ok,.no{font-size:21px;font-weight:700}.ok{color:var(--acc)}.no{color:var(--bad)}
+.party{font-size:80px;text-align:center}.file{display:block;text-align:center;line-height:34px}
+@keyframes up{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -40,7 +43,9 @@ const app=document.getElementById('app'),KEY='english-v1',DAY=864e5;
 let S={words:{},history:[],accent:'en-US'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{alert('Не удалось сохранить прогресс')}};
-const say=(t,rate=1)=>{const u=new SpeechSynthesisUtterance(t);u.lang=S.accent;u.rate=rate;const v=speechSynthesis.getVoices().find(v=>v.name===(S.accent==='en-US'?'Samantha':'Daniel')||v.name===(S.accent==='en-US'?'Саманта':'Дэниэл'));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)};
+let voices=[];const loadVoices=()=>voices=speechSynthesis.getVoices();loadVoices();speechSynthesis.onvoiceschanged=loadVoices;
+let utter;const say=(t,rate=1)=>{const sy=speechSynthesis;if(!voices.length)loadVoices();if(sy.speaking||sy.pending)sy.cancel();sy.resume();
+ utter=new SpeechSynthesisUtterance(t);utter.lang=S.accent;utter.rate=rate;const n=S.accent==='en-US'?['Samantha','Саманта']:['Daniel','Дэниэл'];const v=voices.find(v=>n.includes(v.name));if(v)utter.voice=v;sy.speak(utter)};
 const norm=t=>t.toLowerCase().replace(/[’']/g,'').replace(/[^a-zа-яё ]/g,' ').replace(/\s+/g,' ').trim();
 const el=(tag,text,cls,parent=app)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
 const btn=(t,fn,cls,parent)=>{const b=el('button',t,cls,parent);b.onclick=fn;return b};
@@ -59,27 +64,28 @@ const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const ask=w=>choice('Как переводится «'+w[0]+'»?',w[1],shuffle([w[1],...shuffle(WORDS.filter(x=>x[1]!==w[1])).slice(0,2).map(x=>x[1])]),w[0]+' значит «'+w[1]+'»',w[0]);
 const themed=l=>[...due().map(ask),...l.words.map(card),...l.steps.map(x=>({...x}))];
 const review=()=>shuffle(due().length?due():WORDS.filter(w=>S.words[w[0]])).slice(0,15).map(ask);
-let ac;addEventListener('pointerdown',()=>{ac??=new AudioContext();ac.resume()});
-function tone(ok){if(S.sound===false||!ac)return;(ok?[660,880]:[220]).forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+n*.1;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}
+let ac,idle;addEventListener('pointerdown',()=>{if(S.sound!==false){ac??=new AudioContext();wake()}});
+function wake(){ac.resume();clearTimeout(idle);idle=setTimeout(()=>ac.suspend(),700)}
+function tone(ok){if(S.sound===false||!ac)return;wake();(ok?[660,880]:[220]).forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+n*.1;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}
 
-let queue=[],i=0,right=0,total=0,started=0,title='';
-function start(make,name,color){document.body.style.setProperty('--acc',color);title=name;queue=make();i=right=total=0;started=Date.now();step()}
+let queue=[],i=0,right=0,total=0,started=0,title='',streak=0;
+function start(make,name,color){title=name;streak=0;queue=make();i=right=total=0;started=Date.now();step()}
 function next(){i++;step()}
 function result(s,ok,extra){
  if(!s.retry){total++;if(ok)right++;if(s.word)grade(s.word,ok)}
  if(!ok&&!s.retry)queue.push({...s,retry:true});
  s.retry=true;
- tone(ok);
- const c=el('div','','card '+(ok?'good':'bad'));
+ tone(ok);streak=ok?streak+1:0;
+ const c=el('div','','sheet '+(ok?'good':'bad'));
  el('p',ok?'✓ Правильно':'Неправильно. Верный ответ: '+s.a,ok?'ok':'no',c);
  el('p',extra||s.why,'',c);
  if(!ok)btn('Повторить сейчас',()=>step(),'',c);
- btn('Дальше',next,'main',c);c.scrollIntoView();
+ btn('Дальше',next,'main',c);app.querySelectorAll('.card button').forEach(b=>b.disabled=true);
 }
 function step(){
  if(i>=queue.length)return finish();
- const s=queue[i];clear(title);
- const p=el('progress');p.max=queue.length;p.value=i;
+ const s=queue[i];clear('');document.body.classList.add('lesson');app.firstChild.remove();
+ const top=el('div','','top');btn('✕',()=>go('lessons'),'x',top);const mid=el('div','','mid',top);el('div',streak>1?streak+' подряд':title,'streak',mid);const p=el('progress','','',mid);p.max=queue.length;p.value=i;
  const c=el('div','','card');
  if(s.type==='card'){
   const [en,ru,tr,ex]=s.w;el('div',en,'big',c);el('p','['+tr+'] '+ru,'',c);el('p',ex,'mute',c);sound(en,c);
@@ -141,13 +147,12 @@ function speakTask(s,c){
   }catch(e){status.textContent='Нет доступа к микрофону: '+e.name}
  },'main',c);
  const status=el('p','','mute',c);
- model().catch(()=>{});
  btn('Пропустить',next,'',c);
 }
 function finish(){
  const score=total?Math.round(right/total*100):0;
  S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});save();
- clear('Урок пройден');el('div','🎉','party');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
+ document.body.classList.remove('lesson');clear('Урок пройден');el('div','🎉','party');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
  el('p',score<80?'Пройдите урок ещё раз, прежде чем идти дальше.':'Хороший результат.');
  btn('На главную',()=>go('home'),'main');
 }
@@ -177,7 +182,7 @@ const views={
   const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
   f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S=d;save();go('home')}catch{alert('Это не файл резервной копии')}};}
 };
-const go=v=>{if(rec?.state==='recording')rec.stop();document.body.style.removeProperty('--acc');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
+const go=v=>{if(rec?.state==='recording')rec.stop();document.body.classList.remove('lesson');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 go('home');
 </script>
