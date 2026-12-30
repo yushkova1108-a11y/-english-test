@@ -198,3 +198,8 @@ window.RULEBOOK.push(['Времена',[
 ['t2','Present Continuous: сейчас','am, is, are + глагол-ing. Происходит прямо сейчас.','I am reading now=Я сейчас читаю','know, like, want обычно без -ing: I like tea=Я люблю чай'],
 ['t3','Past Simple: раньше','Глагол + -ed или особая форма. Вопрос и отрицание с did, глагол обычный.','I worked=Я работала;I did not go=Я не ходила','go, went=идти;see, saw=видеть;have, had=иметь'],
 ['t4','Future: потом','will — решение или обещание. am going to — план.','I will help=Я помогу;I am going to read=Я собираюсь читать','']]]);
+
+// подробности времён берём из уроков; тренировки на окончания
+window.RULEBOOK.at(-1)[1].forEach(r=>{const l=window.CONTENT.lessons.find(x=>x.id===r[0]);if(l)r[2]=l.info.map(i=>i[0].toUpperCase()+'\n'+i[1]).join('\n\n')});
+for(const[k,v]of Object.entries({"t1": "he: go →|goes|gos|go;she: study →|studies|studys|studyes;he: play →|plays|plaies|playes", "t2": "write →|writing|writeing|writting;run →|running|runing|runned;sit →|sitting|siting|sits", "t3": "study →|studied|studyed|studed;go →|went|goed|gone to;stop →|stopped|stoped|stopt", "t4": "I will ___.|help|helps|helping;She is going ___ read.|to|at|will"}))window.DRILLS[k]=v.split(';').map(x=>x.split('|'));
+Object.assign(window.DRILLRU,{"t1": "он идёт|она учится|он играет", "t2": "пишущий|бегущий|сидящий", "t3": "учился|пошёл|остановился", "t4": "Я помогу.|Она собирается читать."});
