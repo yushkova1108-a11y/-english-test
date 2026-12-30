@@ -80,3 +80,168 @@ window.CONTENT.lessons.push(
 
 // склеиваем карточки, перевод которых разорвался на две части
 window.CONTENT.lessons.forEach(l=>{const w=l.words;for(let i=0;i<w.length-1;i++)if(w[i].length===2){w[i]=[w[i][0],w[i][1]+', '+w[i+1][0].trim(),w[i+1][1],w[i+1][2]];w.splice(i+1,1)}});
+
+// Числа и ситуации
+(()=>{const rows=t=>t.trim().split('\n').map(r=>r.split('|'));
+const add=(id,title,section,w,info,p,g,d)=>window.CONTENT.lessons.push({id,title,...(section&&{section}),words:rows(w),info,phrases:rows(p),gaps:rows(g).map(([s,a,x,y,why,ru])=>[s,a,[a,x,y],why,ru]),dialog:rows(d)});
+add('num1','Числа: как они собираются','Числа',`
+thirteen|тринадцать|ˌθɜːˈtiːn|thirteen days — тринадцать дней
+fifteen|пятнадцать|ˌfɪfˈtiːn|fifteen minutes — пятнадцать минут
+sixty|шестьдесят|ˈsɪksti|sixty-three — шестьдесят три
+seventy|семьдесят|ˈsevənti|seventy pounds — семьдесят фунтов
+eighty|восемьдесят|ˈeɪti|eighty-five — восемьдесят пять
+ninety|девяносто|ˈnaɪnti|ninety-nine — девяносто девять
+hundred|сотня, сто|ˈhʌndrəd|one hundred — сто
+thousand|тысяча|ˈθaʊzənd|one thousand — тысяча`,
+[['Шаг 1. Кирпичики 0–12','Их просто запоминаем.\n\n0 zero (зИроу)\n1 one (уАн)\n2 two (туу)\n3 three (срии)\n4 four (фоо)\n5 five (файв)\n6 six (сикс)\n7 seven (сЭвн)\n8 eight (эйт)\n9 nine (найн)\n10 ten (тэн)\n11 eleven (илЭвн)\n12 twelve (туЭлв)','one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve'],
+['Шаг 2. 13–19: хвостик -teen','teen — это «плюс десять». Тянем «тИИн».\n\n14 = four + teen → fourteen\n16 → sixteen\n17 → seventeen\n18 → eighteen (одна t)\n19 → nineteen\n\nДва слова меняются:\n13 → thirteen (не threeteen)\n15 → fifteen (не fiveteen)','thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen'],
+['Шаг 3. Десятки: хвостик -ty','ty — это «десятков». Звучит коротко: «ти».\n\n20 twenty\n30 thirty\n40 forty (без буквы u)\n50 fifty\n60 sixty\n70 seventy\n80 eighty\n90 ninety\n\nНе путайте: thirteen (13, конец длинный) и thirty (30, начало ударное).','twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety'],
+['Шаг 4. Составные: 63','Сначала десяток, потом единица, между ними чёрточка.\n\n63 = 60 + 3 → sixty-three\n21 = 20 + 1 → twenty-one\n48 = 40 + 8 → forty-eight\n99 = 90 + 9 → ninety-nine','sixty-three, twenty-one, forty-eight'],
+['Шаг 5. Сотни: 146','Сколько сотен + hundred + остаток.\n\n146 = one hundred + forty + six\n→ one hundred forty-six\n\n305 → three hundred five\n712 → seven hundred twelve\n\nhundred без -s: two hundred.\nВ британском перед остатком есть and: one hundred and forty-six.','one hundred forty-six'],
+['Шаг 6. Тысячи','Тысячи + thousand + сотни + остаток.\n\n1000 → one thousand\n2026 → two thousand twenty-six\n5300 → five thousand three hundred\n\nthousand тоже без -s.','two thousand twenty-six']],
+`sixty three|шестьдесят три
+one hundred forty six|сто сорок шесть
+I am thirty five|Мне тридцать пять
+two hundred pounds|двести фунтов
+fifteen minutes|пятнадцать минут
+three hundred five|триста пять
+two thousand twenty six|две тысячи двадцать шесть`,
+`63 = sixty-___|three|thirteen|thirty|Единица без хвостика.|шестьдесят три
+146 = one ___ forty-six|hundred|hundreds|thousand|hundred без -s.|сто сорок шесть
+15 = ___|fifteen|fiveteen|fifty|five меняется на fif.|пятнадцать
+80 = ___|eighty|eighteen|eight|Десятки кончаются на -ty.|восемьдесят`,
+`How much is it?|Сколько это стоит?|It is sixty three pounds|Шестьдесят три фунта|It is sixty three years|I am pounds
+What is your room number?|Какой у вас номер комнаты?|It is one hundred forty six|Сто сорок шесть|I am one hundred|Yes, it is`);
+add('s_rest','Заказываем обед в ресторане','Ситуации',`
+waiter|официант|ˈweɪtə|Excuse me, waiter! — Извините, официант!
+lunch|обед|lʌntʃ|I have lunch at one. — Я обедаю в час.
+order|заказывать, заказ|ˈɔːdə|I want to order. — Я хочу сделать заказ.
+salad|салат|ˈsæləd|a green salad — зелёный салат
+chicken|курица|ˈtʃɪkɪn|chicken soup — куриный суп
+fish|рыба|fɪʃ|I like fish. — Я люблю рыбу.
+rice|рис|raɪs|chicken with rice — курица с рисом
+tasty|вкусный|ˈteɪsti|It is very tasty. — Очень вкусно.`,
+[['Порядок в ресторане','A table for two, please. (Столик на двоих.)\nI would like the fish. (Я бы хотела рыбу.)\nFor me, a salad. (Мне салат.)\nThe bill, please. (Счёт, пожалуйста.)','I would like the fish, please']],
+`A table for two, please|Столик на двоих, пожалуйста
+I would like a salad|Я бы хотела салат
+I would like to order|Я хочу сделать заказ
+Chicken with rice, please|Курицу с рисом, пожалуйста
+It is very tasty|Это очень вкусно
+I do not eat meat|Я не ем мясо
+Can I have some water?|Можно воды?`,
+`A table ___ two.|for|to|at|for — для.|Столик на двоих.
+I would like ___ order.|to|for|at|would like to + действие.|Я хочу сделать заказ.
+Chicken ___ rice.|with|on|in|with — с.|Курица с рисом.`,
+`Are you ready to order?|Готовы сделать заказ?|Yes, I would like the fish|Да, я бы хотела рыбу|Yes, I am fish|I like order
+Anything to drink?|Что будете пить?|Water, please|Воду, пожалуйста|Rice, please|Yes, I do`);
+add('s_shop','Делаем покупки','',`
+buy|покупать|baɪ|I want to buy a bag. — Я хочу купить сумку.
+size|размер|saɪz|What size? — Какой размер?
+small|маленький|smɔːl|It is too small. — Слишком мало.
+large|крупный, большой размер|lɑːdʒ|a large coat — пальто большого размера
+try on|примерить|traɪ ɒn|Can I try it on? — Можно примерить?
+cash|наличные|kæʃ|I pay in cash. — Я плачу наличными.
+receipt|чек|rɪˈsiːt|Here is your receipt. — Вот ваш чек.
+just looking|просто смотрю|dʒʌst ˈlʊkɪŋ|I am just looking. — Я просто смотрю.`,
+[['В магазине одежды','I am just looking. (Я просто смотрю.)\nCan I try it on? (Можно примерить?)\nIt is too big. (Слишком велико.)\nI will take it. (Беру.)','Can I try it on?']],
+`I am just looking|Я просто смотрю
+Can I try it on?|Можно это примерить?
+It is too small|Это слишком маленькое
+Do you have a large size?|У вас есть большой размер?
+I will take it|Я это возьму
+Can I have a receipt?|Можно чек?
+I will pay in cash|Я заплачу наличными`,
+`Can I try it ___?|on|in|at|try on — примерить.|Можно примерить?
+It is ___ small.|too|to|two|too — слишком.|Слишком маленькое.
+I pay ___ cash.|in|on|at|in cash — наличными.|Я плачу наличными.`,
+`Can I help you?|Вам помочь?|No, thank you, I am just looking|Нет, спасибо, я просто смотрю|No, I am help|Yes, it is
+What size are you?|Какой у вас размер?|Small, please|Маленький, пожалуйста|I am ten years old|It is cash`);
+add('s_air','В терминале аэропорта','',`
+airport|аэропорт|ˈeəpɔːt|I am at the airport. — Я в аэропорту.
+flight|рейс|flaɪt|My flight is late. — Мой рейс задерживается.
+gate|выход на посадку|ɡeɪt|Where is gate five? — Где выход пять?
+ticket|билет|ˈtɪkɪt|Here is my ticket. — Вот мой билет.
+passport|паспорт|ˈpɑːspɔːt|Your passport, please. — Ваш паспорт, пожалуйста.
+baggage|багаж|ˈbæɡɪdʒ|Where is my baggage? — Где мой багаж?
+toilet|туалет|ˈtɔɪlət|Where is the toilet? — Где туалет?
+exit|выход из здания|ˈeksɪt|The exit is on the left. — Выход слева.`,
+[['Ищем путь','Check-in — регистрация.\nDepartures — вылет.\nArrivals — прилёт.\nBaggage claim — выдача багажа.\n\nWhere is gate ten? (Где выход десять?)','Where is gate ten?']],
+`Where is gate ten?|Где выход десять?
+Here is my passport|Вот мой паспорт
+My flight is late|Мой рейс задерживается
+Where is the toilet?|Где туалет?
+I cannot find my baggage|Я не могу найти свой багаж
+Where is the exit?|Где выход из здания?
+Is this the gate to London?|Это выход на рейс в Лондон?`,
+`Where ___ gate two?|is|are|am|Один выход — is.|Где выход два?
+Here is ___ ticket. (мой)|my|me|I|my — мой.|Вот мой билет.
+I cannot ___ the gate.|find|finds|finding|После cannot обычный глагол.|Я не могу найти выход на посадку.`,
+`Can I see your passport?|Можно ваш паспорт?|Yes, here it is|Да, вот он|Yes, I see|No, I am passport
+Excuse me, where is gate three?|Извините, где выход три?|Go straight and turn right|Прямо и направо|It is three o’clock|I am a gate`);
+add('s_city','Показываем город гостям','',`
+museum|музей|mjuˈziːəm|This is a museum. — Это музей.
+park|парк|pɑːk|a big park — большой парк
+square|площадь|skweə|the main square — главная площадь
+church|церковь|tʃɜːtʃ|an old church — старая церковь
+river|река|ˈrɪvə|The river is wide. — Река широкая.
+bridge|мост|brɪdʒ|a new bridge — новый мост
+beautiful|красивый|ˈbjuːtɪfl|It is beautiful. — Это красиво.
+show|показывать|ʃəʊ|I will show you. — Я вам покажу.`,
+[['Экскурсия','Welcome to my city! (Добро пожаловать в мой город!)\nLet us go to the park. (Пойдёмте в парк.)\nOn the left you can see a museum. (Слева виден музей.)','Welcome to my city']],
+`Welcome to my city|Добро пожаловать в мой город
+I will show you the square|Я покажу вам площадь
+This is an old church|Это старая церковь
+The river is beautiful|Река красивая
+Let us go to the park|Пойдёмте в парк
+You can see the bridge|Вы можете увидеть мост
+Do you like museums?|Вы любите музеи?`,
+`Welcome ___ my city.|to|in|at|welcome to — добро пожаловать в.|Добро пожаловать в мой город.
+This is ___ old church.|an|a|are|old с гласного звука.|Это старая церковь.
+You can ___ the river.|see|sees|seeing|После can обычный глагол.|Вы можете увидеть реку.`,
+`What is this?|Что это?|This is our museum|Это наш музей|I am a museum|Yes, it is
+Can we walk there?|Можно туда дойти пешком?|Yes, it is near|Да, это близко|Yes, I am|No, it is a bridge`);
+add('s_fam','Представляем членов семьи','',`
+husband|муж|ˈhʌzbənd|This is my husband. — Это мой муж.
+wife|жена|waɪf|This is his wife. — Это его жена.
+parents|родители|ˈpeərənts|my parents — мои родители
+grandmother|бабушка|ˈɡrænmʌðə|She is my grandmother. — Это моя бабушка.
+grandfather|дедушка|ˈɡrænfɑːðə|He is my grandfather. — Это мой дедушка.
+aunt|тётя|ɑːnt|my aunt Anna — моя тётя Анна
+uncle|дядя|ˈʌŋkl|my uncle Tom — мой дядя Том
+meet|знакомиться, встречать|miːt|Nice to meet you. — Приятно познакомиться.`,
+[['Как представить','This is my husband. (Это мой муж.)\nThese are my parents. (Это мои родители.)\nNice to meet you. (Приятно познакомиться.)\nОтвет: Nice to meet you too. (Мне тоже.)','Nice to meet you']],
+`This is my husband|Это мой муж
+These are my parents|Это мои родители
+Nice to meet you|Приятно познакомиться
+My grandmother is eighty|Моей бабушке восемьдесят
+His wife is a doctor|Его жена врач
+My uncle lives in London|Мой дядя живёт в Лондоне
+Meet my aunt|Познакомьтесь с моей тётей`,
+`___ are my parents.|These|This|That|Много людей — these.|Это мои родители.
+Nice to ___ you.|meet|meets|meeting|После to обычный глагол.|Приятно познакомиться.
+She is Tom’s wife. ___ name is Anna.|Her|His|She|her — её.|Она жена Тома. Её зовут Анна.`,
+`This is my wife.|Это моя жена.|Nice to meet you|Приятно познакомиться|Goodbye to you|I am wife
+Who are they?|Кто они?|They are my parents|Это мои родители|He is my uncle|We are fine`);
+add('s_season','Обсуждаем времена года','',`
+season|время года|ˈsiːzn|my favourite season — моё любимое время года
+winter|зима|ˈwɪntə|Winter is cold. — Зима холодная.
+spring|весна|sprɪŋ|in spring — весной
+summer|лето|ˈsʌmə|Summer is hot. — Лето жаркое.
+autumn|осень|ˈɔːtəm|in autumn — осенью
+favourite|любимый|ˈfeɪvərɪt|my favourite colour — мой любимый цвет
+flower|цветок|ˈflaʊə|a red flower — красный цветок
+leaf|лист дерева|liːf|a yellow leaf — жёлтый лист`,
+[['Четыре времени года','winter — зима, spring — весна, summer — лето, autumn — осень (в США: fall).\n\nС ними предлог in: in summer (летом).\nMy favourite season is spring. (Моё любимое время года — весна.)','winter, spring, summer, autumn']],
+`My favourite season is summer|Моё любимое время года — лето
+It is cold in winter|Зимой холодно
+I like flowers in spring|Я люблю цветы весной
+The leaves are yellow in autumn|Осенью листья жёлтые
+I swim in summer|Летом я плаваю
+What season do you like?|Какое время года вы любите?
+It often rains in autumn|Осенью часто идёт дождь`,
+`It is hot ___ summer.|in|on|at|С временами года in.|Летом жарко.
+The ___ are red.|leaves|leafs|leaf|leaf — leaves.|Листья красные.
+My favourite season ___ winter.|is|are|am|Одно — is.|Моё любимое время года — зима.`,
+`What is your favourite season?|Какое ваше любимое время года?|My favourite season is spring|Моё любимое — весна|I am spring|Yes, I do
+Do you like winter?|Вы любите зиму?|No, it is too cold|Нет, слишком холодно|No, I am not|Yes, it does`);
+})();
