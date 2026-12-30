@@ -43,7 +43,7 @@ progress{appearance:none;width:100%;height:16px}progress::-webkit-progress-bar{b
 const {NUMS,RULES,BOOK,lessons}=window.CONTENT||(document.body.textContent='Не найден файл content.js. Загрузите его рядом с index.html.',{});
 const WORDS=lessons.flatMap(l=>l.words);
 const app=document.getElementById('app'),KEY='english-v1',DAY=864e5;
-let S={words:{},history:[],accent:'en-US',passed:{},later:{},minutes:15,errors:{},seen:{}};
+let S={words:{},history:[],accent:'en-US',passed:{},later:{},minutes:15,errors:{},seen:{},progress:{},scores:{}};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 // прогресс из прежней версии: уроки с результатом от 80% считаются пройденными
 const migrate=()=>lessons.forEach(l=>{if(S.history.some(h=>h.title===l.title&&h.score>=80))S.passed[l.id]=true});migrate();
@@ -77,14 +77,16 @@ function themed(l){
  const build=([en,ru])=>({type:'build',q:'Переведите на английский: «'+ru+'»',a:bare(en),why:en});
  const dictate=([en,ru])=>({type:'text',q:'Напишите, что услышали',audio:en,a:en,why:en+' — '+ru});
  const speak=([en])=>({type:'speak',a:en,skip:['yana']});
- if(l.test){const r=(a,n)=>shuffle(a).slice(0,n),k=m/15;return [...r(l.gaps,8*k).map(([g,a,o,why])=>choice('Вставьте слово: '+g,a,o,why)),...r(P,6*k).map(build),...r(P,4*k).map(dictate),...r(P,4*k).map(speak),...r(l.dialog,4*k).map(([en,ru,a,aru,x,y])=>choice('Собеседник: «'+en+'» Что ответить?',a,[a,x,y],en+' — '+ru,null,en))]}
+ const gap=([g,a,o,why,ru])=>({...choice('Вставьте слово: '+g,a,o,why+(ru?' Перевод: '+ru:'')),ru});
+ const talk=([en,ru,a,aru,x,y])=>({...choice('Собеседник: «'+en+'» Что ответить?',a,[a,x,y],en+' — '+ru+' '+a+' — '+aru,null,en),ru});
+ if(l.test){const r=(a,n)=>shuffle(a).slice(0,n),k=m/15;return [...r(l.gaps,8*k).map(gap),...r(P,6*k).map(build),...r(P,4*k).map(dictate),...r(P,4*k).map(speak),...r(l.dialog,4*k).map(talk)]}
  const listen=w=>choice('Что вы услышали?',w[0],mix(w[0],W.map(x=>x[0])),w[0]+' значит «'+w[1]+'»',w[0],w[0]);
  const pairs=a=>({type:'pairs',list:a.map(w=>[w[0],w[1]])});
  let q=[...due().slice(0,5).map(ask),...l.info.map(([title,text,audio])=>({type:'info',title,text,audio})),...W.map(card),
   pairs(W.slice(0,4)),pairs(W.slice(4,8)),...shuffle(W).slice(0,3).map(listen),
-  ...l.gaps.map(([g,a,o,why])=>choice('Вставьте слово: '+g,a,o,why)),
+  ...l.gaps.map(gap),
   ...P.slice(0,4).map(build),...P.slice(4,6).map(toRu),...P.slice(0,4).map(speak),
-  ...l.dialog.map(([en,ru,a,aru,x,y])=>choice('Собеседник: «'+en+'» Что ответить?',a,[a,x,y],en+' — '+ru+'. '+a+' — '+aru,null,en)),
+  ...l.dialog.map(talk),
   ...l.dialog.map(d=>({type:'speak',a:d[2],skip:['yana'],prompt:d[0]}))];
  if(m>=30)q.push(...shuffle(W).map(typeWord),...P.slice(4).map(build),...shuffle(P).slice(0,4).map(dictate),...P.slice(4).map(speak));
  if(m>=45)q.push(...shuffle(W).map(listen),...shuffle(P).map(toRu),...shuffle(P).map(build),...shuffle(P).map(speak));
@@ -96,16 +98,23 @@ function tone(ok){if(S.sound!==true)return;const ac=new AudioContext();(ok?[660,
 let queue=[],i=0,right=0,total=0,started=0,title='',streak=0;
 let lessonId=null;
 function start(make,name,color,id){lessonId=id||null;title=name;streak=0;queue=make();i=right=total=0;started=Date.now();step()}
-function next(){i++;step()}
+function next(){i++;if(lessonId){S.progress[lessonId]=JSON.parse(JSON.stringify({queue,i,right,total}));save()}step()}
+function openLesson(l){const run=()=>{delete S.progress[l.id];save();start(()=>themed(l),l.title,l.color,l.id)},p=S.progress[l.id];
+ if(!p||p.i>=p.queue.length)return run();
+ clear(l.title);el('p','Осталось заданий: '+(p.queue.length-p.i),'card');
+ btn('Продолжить',()=>{lessonId=l.id;title=l.title;streak=0;({queue,i,right,total}=JSON.parse(JSON.stringify(p)));started=Date.now();step()},'main');btn('Начать заново',run)}
 const RB=[['Чтение букв и сочетаний',BOOK.map(([h,note,rows],n)=>['book'+n,h,note+'\n'+rows.map(r=>r[0]+': '+r[1]).join('\n'),rows.map(r=>r[2]+'='+r[0]).join(';'),''])],...(window.RULEBOOK||[])];
 const NOTES=window.WORDNOTES||{};
 const pairsOf=t=>t?t.split(';').map(x=>x.split('=')):[];
 function ruleBox(id,parent){const r=RB.flatMap(x=>x[1]).find(x=>x[0]===id);if(!r)return;const[,h,text,ex,exc]=r;
  const d=el('details','','card',parent);el('summary',h,'',d).style.fontWeight=700;el('p',text,'',d).style.whiteSpace='pre-line';
- [['Примеры',ex],['Исключения',exc]].forEach(([n,list])=>{if(!list)return;el('p',n,'mute',d);pairsOf(list).forEach(([w,ru])=>{el('div',w+' — '+ru,'',d);sound(w,d)})}); const qs=(window.DRILLS||{})[id];if(qs&&!document.body.classList.contains('lesson'))btn('Тренировка',()=>start(()=>shuffle(qs).map(([q,a,x,y])=>choice(q,a,[a,x,y],h+'. '+text)),h),'main',d);
+ [['Примеры',ex],['Исключения',exc]].forEach(([n,list])=>{if(!list)return;el('p',n,'mute',d);pairsOf(list).forEach(([w,ru])=>{el('div',w+' — '+ru,'',d);sound(w,d)})}); const qs=(window.DRILLS||{})[id];if(qs&&!document.body.classList.contains('lesson'))btn('Тренировка',()=>start(()=>shuffle(qs.map((q,n)=>[...q,(window.DRILLRU?.[id]||'').split('|')[n]])).map(([q,a,x,y,ru])=>({...choice(q,a,[a,x,y],(ru?'Перевод: '+ru+'. ':'')+h+'. '+text),ru})),h),'main',d);
  return d}
-function analyse(word,parent){const n=NOTES[norm(word)];el('div',word,'big',parent);
- el('p',n?n[1]:'Отдельного разбора пока нет: запомните написание и прослушайте слово.','',parent);sound(word,parent);if(n)ruleBox(n[0],parent)}
+function analyse(word,parent){const n=NOTES[norm(word)],k=window.KID?.[norm(word)];el('div',word,'big',parent);
+ if(k){const[read,text,like]=k;el('p','Читаем примерно: «'+read+'». Большая буква — ударение.','',parent);text.split('/').forEach(t=>el('p',t,'',parent));
+  if(like){el('p','Похожие слова (нажмите):','mute',parent);like.split(',').forEach(x=>{const[en,ru]=x.split('=');btn(en+' — '+ru,()=>say(en),'',parent)})}}
+ else el('p',n?n[1]:'Отдельного разбора пока нет: запомните написание и прослушайте слово.','',parent);sound(word,parent);if(n&&fits(n[0],norm(word)))ruleBox(n[0],parent)}
+const fits=(id,w)=>{const re={book0:/[^aeiouy]$|y$/,book1:/[aeiouy]$|[aeiouy][^aeiouy]e$/,book3:/sh|ch|th|ph|ck|ng|wh|kn/,book4:/ee|ea|oo|ai|ay|oa|ou|ow|ar|or|er/,r:/[aeiou]r/}[id];return re?re.test(w):true}
 // сравнение по буквам: подчёркиваем буквы правильного слова, которых не было в ответе
 function letters(right,typed,parent){const a=right.toLowerCase(),b=typed.toLowerCase(),t=[...Array(a.length+1)].map(()=>Array(b.length+1).fill(0));
  for(let x=a.length-1;x>=0;x--)for(let y=b.length-1;y>=0;y--)t[x][y]=a[x]===b[y]?t[x+1][y+1]+1:Math.max(t[x+1][y],t[x][y+1]);
@@ -145,7 +154,7 @@ function step(){
   S.seen[s.title]=s.text;save();
   el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';if(s.words)s.words.forEach(w=>{el('div',w,'big',c);sound(w,c)});else sound(s.audio,c);btn('Дальше',next,'main',c);
  }else if(s.type==='choice'){
-  el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
+  el('p',s.q,'',c);if(s.ru)el('p','Перевод: '+s.ru,'mute',c);if(s.audio)sound(s.audio,c);
   let done;shuffle(s.opts).forEach(o=>btn(o,()=>{if(done)return;done=true;result(s,o===s.a)},'',c));
  }else if(s.type==='build'){
   el('p',s.q,'',c);const out=el('div','…','big',c),bank=el('div','','row',c),picked=[];
@@ -159,8 +168,8 @@ function step(){
   shuffle(s.list).forEach(p=>btn(p[1],e=>{if(!sel)return;if(sel[0][1]===p[1]){e.currentTarget.disabled=sel[1].disabled=true;sel[1].classList.remove('sel');sel=null;if(++n===s.list.length)result(s,!errs,s.a)}else{errs++;e.currentTarget.textContent=p[1]+' ✕';const b=e.currentTarget;setTimeout(()=>b.textContent=p[1],700)}},'',R));
  }else if(s.type==='text'){
   el('p',s.q,'',c);if(s.audio)sound(s.audio,c);
-  const inp=el('input','','',c);inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
-  const check=btn('Проверить',()=>{if(!norm(inp.value))return;check.disabled=true;s.typed=inp.value.trim();result(s,norm(inp.value)===norm(s.a))},'main',c);
+  const inp=el('input','','',c);if(s.num)inp.inputMode='numeric';inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
+  const check=btn('Проверить',()=>{if(s.num){const v=inp.value.replace(/\D/g,'');if(!v)return;check.disabled=true;return result(s,v===s.a)}if(!norm(inp.value))return;check.disabled=true;s.typed=inp.value.trim();result(s,norm(inp.value)===norm(s.a))},'main',c);
  }else speakTask(s,c);
 }
 
@@ -174,10 +183,15 @@ function model(){
 }
 const near=(a,b)=>{if(a===b)return true;if(a.length<4||Math.abs(a.length-b.length)>1)return false;let i=0;while(a[i]===b[i])i++;return [[1,1],[1,0],[0,1]].some(([x,y])=>a.slice(i+x)===b.slice(i+y))};
 const ONES='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),TENS=['twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
-const digits=t=>t.replace(/:00/g,'').replace(/\d+/g,d=>{const n=+d;return n<20?ONES[n]:n<100?TENS[Math.floor(n/10)-2]+(n%10?' '+ONES[n%10]:''):d});
+const num=n=>n<20?ONES[n]:n<100?TENS[Math.floor(n/10)-2]+(n%10?' '+ONES[n%10]:''):n<1000?ONES[Math.floor(n/100)]+' hundred'+(n%100?' '+num(n%100):''):n<1e6?num(Math.floor(n/1000))+' thousand'+(n%1000?' '+num(n%1000):''):n===1e6?'one million':String(n);
+const digits=t=>t.replace(/:00/g,'').replace(/(\d),(?=\d)/g,'$1').replace(/\d+/g,d=>num(+d));
+const rnd=max=>Math.floor(Math.random()*(max+1));
+const drill=max=>Array.from({length:12},(_,k)=>{const n=rnd(max),w=num(n);return k%3===0?{type:'text',num:true,q:'Послушайте и напишите цифрами',audio:w,a:String(n),why:n+' — '+w}:k%3===1?choice('Как сказать '+n+'?',w,[w,num(n+1),num(n>9?n-10:n+10)],n+' — '+w):{type:'speak',a:w,skip:['and']}});
+const RU=new Map(lessons.flatMap(l=>[...l.phrases,...l.words.map(w=>[w[0],w[1]]),...l.dialog.flatMap(d=>[[d[0],d[1]],[d[2],d[3]]])]).map(([e,r])=>[norm(e),r]));
+const ruOf=t=>RU.get(norm(t));
 function speakTask(s,c){
  if(s.prompt){el('p','Ответьте собеседнику вслух: «'+s.prompt+'»','',c);sound(s.prompt,c)}else el('p','Повторите вслух','',c);
- const target=el('div',s.a,'big',c);sound(s.a,c);let tries=0,later;
+ const target=el('div',s.a,'big',c);const tr=ruOf(s.a);if(tr)el('p',tr,'mute',c);if(s.prompt&&ruOf(s.prompt))el('p','Вопрос: '+ruOf(s.prompt),'mute',c);sound(s.a,c);let tries=0,later;
  const defer=()=>{if(later)return;later=btn('Отложить на повторение',()=>{S.later[s.a]=s.prompt||'';save();next()},'',c)};
  const b=btn('Записать',async()=>{
   if(rec?.state==='recording')return rec.stop();
@@ -214,9 +228,9 @@ function speakTask(s,c){
 }
 function finish(){
  const score=total?Math.round(right/total*100):0;
- S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});if(lessonId&&score>=80)S.passed[lessonId]=true;save();
+ S.history.push({title,date:new Date().toISOString(),score,minutes:Math.max(1,Math.round((Date.now()-started)/6e4))});if(lessonId){S.scores[lessonId]=score;delete S.progress[lessonId];if(score>=80)S.passed[lessonId]=true}save();
  document.body.classList.remove('lesson');clear('Урок пройден');tone(true);el('p','Верно с первой попытки: '+right+' из '+total+' ('+score+'%)','big');
- el('p',score<80?(lessonId?'Нужно 80%, чтобы открыть следующую тему. Пройдите урок ещё раз.':'Стоит повторить ещё раз.'):(lessonId?'Тема усвоена.':'Хороший результат.'));
+ el('p',score<80?(lessonId?'Чтобы тема считалась пройденной, нужно 80%. Её можно повторить.':'Стоит повторить ещё раз.'):(lessonId?'Тема усвоена.':'Хороший результат.'));
  btn('На главную',()=>go('home'),'main');
 }
 
@@ -236,12 +250,16 @@ const views={
   tile('Алфавит',()=>go('abc'));
   tile('Правила чтения',()=>go('rules'));
   tile('Сочетания букв',()=>start(reading,'Сочетания букв','#b56510'));
-  tile('Цифры 0–10',()=>start(numbers,'Цифры 0–10','#16805c'));
+  tile('Все числа',()=>go('nums'));
   el('p','Длительность урока (примерно)','mute');const r=el('div','','row');
   [15,30,45].forEach(m=>btn(m+' мин',()=>{S.minutes=m;save();go('lessons')},S.minutes===m?'main':'',r));
-  el('p','A0. Тема открывается после 80% в предыдущей.','mute');
-  lessons.forEach((l,n)=>{const open=!n||S.passed[l.id]||S.passed[lessons[n-1].id];
-   const t=btn((open?(S.passed[l.id]?'✓ ':''):'🔒 ')+l.title,()=>start(()=>themed(l),l.title,l.color,l.id),'tile');t.disabled=!open});},
+  el('p','A0. Все уроки открыты.','mute');
+  lessons.forEach(l=>{const p=S.progress[l.id],st=[S.passed[l.id]?'пройден ✓':S.scores[l.id]!=null?'нужно повторить ('+S.scores[l.id]+'%)':'',p?'осталось заданий: '+(p.queue.length-p.i):''].filter(Boolean).join(', ')||'не начат';
+   el('small',st,'mute',btn(l.title,()=>openLesson(l),'tile')).style.display='block'});},
+ nums(){clear('Все числа');el('p','Сначала тренировка, ниже таблица. Нажмите число, чтобы услышать.','mute');
+  [20,100,1000,1000000].forEach(m=>btn('Тренировка до '+m.toLocaleString('ru'),()=>start(()=>drill(m),'Числа'),'main'));
+  el('p','13–19 кончаются на -teen, десятки на -ty. hundred и thousand после числа без -s: two hundred. В британском добавляют and: one hundred and five.','card');
+  [...Array(21).keys(),21,30,40,50,60,70,80,90,100,101,200,300,500,999,1000,1001,2000,2500,10000,100000,1000000].forEach(n=>btn(n.toLocaleString('ru')+' — '+num(n),()=>say(num(n)),'tile'))},
  review(){clear('Повторение');const n=review().length,later=Object.entries(S.later);
   el('p',n?'Слов к повторению сейчас: '+due().length+(due().length?'':'. Можно повторить изученные.'):'Сначала пройдите урок с новыми словами.','card');
   if(n)btn('Начать',()=>start(review,'Повторение'),'main');
@@ -254,7 +272,7 @@ const views={
   btn('Голос: '+(S.accent==='en-US'?'американский':'британский'),()=>{S.accent=S.accent==='en-US'?'en-GB':'en-US';save();go('settings')});
   btn('Сохранить резервную копию',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-backup.json';a.click()},'main');
   const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
-  f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S={passed:{},later:{},minutes:15,errors:{},seen:{},...d};migrate();save();go('home')}catch{alert('Это не файл резервной копии')}};}
+  f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S={passed:{},later:{},minutes:15,errors:{},seen:{},progress:{},scores:{},...d};migrate();save();go('home')}catch{alert('Это не файл резервной копии')}};}
 };
 const go=v=>{if(rec?.state==='recording')rec.stop();document.body.classList.remove('lesson');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
