@@ -37,8 +37,473 @@ progress{appearance:none;width:100%;height:16px}progress::-webkit-progress-bar{b
 <body>
 <main id="app"></main>
 <nav><button data-go="home">Главная</button><button data-go="lessons">Уроки</button><button data-go="review">Повторить</button><button data-go="dict">Словарь</button><button data-go="rules">Правила</button></nav>
-<script>document.write('<script src="content.js?t='+Date.now()+'"><\/script>')</script>
-<script>document.write('<script src="rules.js?t='+Date.now()+'"><\/script>')</script>
+<script>
+// Уроки и правила. Для новых тем заменяется только этот файл.
+(()=>{
+const NUMS=[['zero','ˈzɪərəʊ','зироу'],['one','wʌn','уан'],['two','tuː','ту'],['three','θriː','фри, кончик языка между зубами'],['four','fɔː','фо'],['five','faɪv','файв'],['six','sɪks','сикс'],['seven','ˈsevən','сэвн'],['eight','eɪt','эйт'],['nine','naɪn','найн'],['ten','ten','тэн']];
+const RULES=[['sh','ш','ʃ','ship','shop'],['ch','ч','tʃ','chair','chat'],['th','язык между зубами: глухой или звонкий звук','θ, ð','three','this'],['ph','ф','f','phone','photo'],['ck','к','k','black','clock'],['ee','долгое «и»','iː','see','green'],['oo','долгое «у» (в book и look короткое)','uː','food','moon'],['a + согласная + e','«эй», буква e на конце молчит','eɪ','name','cake'],['i + согласная + e','«ай», буква e на конце молчит','aɪ','five','nine']];
+const BOOK=[
+['Гласные в закрытом слоге','После гласной стоит согласная, слог «закрыт»: звук короткий.',[['a','э','cat'],['e','э','pen'],['i','краткое и','sit'],['o','о','hot'],['u','а','cup'],['y','и','gym']]],
+['Гласные в открытом слоге','Слог кончается на гласную или на «немую e»: гласная звучит как в алфавите.',[['a','эй','name'],['e','и','he'],['i','ай','five'],['o','оу','home'],['u','ю','cute'],['y','ай','my']]],
+['Согласные с особенностями','Остальные согласные похожи на русские.',[['c перед e, i, y','с','city'],['c в других случаях','к','cat'],['g перед e, i, y','часто дж (но get, give)','page'],['g в других случаях','г','go'],['h','лёгкий выдох','hat'],['j','дж','job'],['q (qu)','кв','queen'],['r','язык не касается нёба','red'],['w','губы трубочкой','we'],['v','как русское в','very'],['x','кс','box'],['y в начале','й','yes']]],
+['Сочетания согласных','Две буквы дают один звук.',[['sh','ш','ship'],['ch','ч','chair'],['th','глухой, язык между зубами','three'],['th','звонкий, язык между зубами','this'],['ph','ф','phone'],['ck','к','black'],['ng','носовое н','sing'],['wh','у (как w)','what'],['kn','н, k молчит','know']]],
+['Сочетания гласных','Обычные чтения, исключения бывают.',[['ee','долгое и','see'],['ea','долгое и','tea'],['oo','долгое у','food'],['oo','краткое у','book'],['ai / ay','эй','day'],['oa','оу','boat'],['ou','ау','house'],['ar','долгое а','car'],['or','долгое о','for'],['er','нейтральное ё','her']]]];
+const WORDS=[['hello','привет, здравствуйте','həˈləʊ','Hello, Anna!'],['goodbye','до свидания','ˌɡʊdˈbaɪ','Goodbye, Tom!'],['yes','да','jes','Yes, I am.'],['no','нет','nəʊ','No, thank you.'],['thank you','спасибо','ˈθæŋk juː','Thank you very much.'],['name','имя','neɪm','My name is Kate.'],['my','мой, моя','maɪ','This is my name.'],['your','ваш, твой','jɔː','What is your name?']];
+const L=(id,title,icon,words,info,phrases,gaps,dialog)=>({id,title,icon,words,info,phrases,gaps,dialog});
+window.CONTENT={NUMS,RULES,BOOK,lessons:[
+L('hello','1. Приветствие и имя','👋',WORDS,
+[['Как назвать своё имя','My name is Anna. Меня зовут Анна.\nДословно: моё имя есть Анна.\n\nWhat is your name? Как вас зовут?','My name is Anna. What is your name?']],
+[['Hello','Привет'],['Thank you very much','Большое спасибо'],['My name is Yana','Меня зовут Яна'],['What is your name?','Как вас зовут?'],['Goodbye','До свидания'],['Yes, thank you','Да, спасибо'],['No, thank you','Нет, спасибо']],
+[['What is ___ name? (ваше)','your',['my','your','yes'],'your — ваш'],['___ name is Kate. (моё)','My',['My','Your','No'],'my — мой']],
+[['What is your name?','Как вас зовут?','My name is Yana','Меня зовут Яна','Goodbye','Thank you'],['Goodbye!','До свидания!','Goodbye','До свидания','Yes','My name']]),
+L('pronouns','2. Я, ты, он, она','🙋',
+[['I','я','aɪ','I am Yana.'],['you','ты, вы','juː','You are Tom.'],['he','он','hiː','He is Tom.'],['she','она','ʃiː','She is Anna.'],['it','это (предмет, животное)','ɪt','It is a cat.'],['we','мы','wiː','We are here.'],['they','они','ðeɪ','They are here.'],['friend','друг, подруга','frend','He is my friend.']],
+[['Кто есть кто','I — я (всегда с большой буквы).\nyou — ты и вы.\nhe — он, she — она.\nit — предмет или животное.\nwe — мы, they — они.','I, you, he, she, it, we, they']],
+[['He is my friend','Он мой друг'],['She is my friend','Она моя подруга'],['I am Yana','Я Яна'],['You are my friend','Ты мой друг'],['We are friends','Мы друзья'],['They are friends','Они друзья']],
+[['Anna → ___','she',['he','she','it'],'О женщине говорят she.'],['Tom → ___','he',['he','she','they'],'О мужчине говорят he.'],['Anna and Tom → ___','they',['we','it','they'],'Двое или больше — they.']],
+[['Hello! I am Tom.','Привет! Я Том.','Hello! I am Yana','Привет! Я Яна','Goodbye! I am Yana','No, thank you'],['Is she your friend?','Она ваша подруга?','Yes, she is','Да','Yes, he is','My name is she']]),
+L('be1','3. To be: am, is, are','🧩',
+[['am','есть (с I)','æm','I am happy.'],['is','есть (с he, she, it)','ɪz','He is here.'],['are','есть (с you, we, they)','ɑː','You are here.'],['here','здесь','hɪə','I am here.'],['happy','счастливый, радостный','ˈhæpi','She is happy.'],['tired','усталый','ˈtaɪəd','I am tired.'],['ready','готовый','ˈredi','We are ready.'],['student','ученик, студент','ˈstjuːdənt','I am a student.']],
+[['Глагол to be','По-русски: «Я устала». По-английски нужен глагол: I am tired.\n\nI am\nhe, she, it is\nyou, we, they are\n\nПеред профессией ставим a: I am a student.','I am. He is. You are.']],
+[['I am ready','Я готова'],['She is happy','Она счастлива'],['We are here','Мы здесь'],['I am a student','Я студентка'],['You are tired','Вы устали'],['He is here','Он здесь'],['They are ready','Они готовы']],
+[['I ___ tired.','am',['am','is','are'],'С I всегда am.'],['She ___ happy.','is',['am','is','are'],'С she — is.'],['They ___ here.','are',['am','is','are'],'С they — are.']],
+[['Are you ready?','Вы готовы?','Yes, I am','Да','Yes, I is','Yes, you am'],['Hello! I am a student.','Привет! Я студент.','I am a student','Я тоже студентка','I is a student','Goodbye']]),
+L('be2','4. To be: вопросы и «не»','❓',
+[['not','не','nɒt','I am not tired.'],['where','где','weə','Where are you?'],['who','кто','huː','Who is he?'],['how','как','haʊ','How are you?'],['fine','хорошо, в порядке','faɪn','I am fine.'],['home','дом, дома','həʊm','I am at home.'],['work','работа','wɜːk','He is at work.'],['teacher','учитель','ˈtiːtʃə','She is a teacher.']],
+[['Отрицание и вопрос','Отрицание: not после am, is, are.\nI am not tired.\n\nВопрос: am, is, are встают в начало.\nYou are at home. → Are you at home?\n\nat home — дома, at work — на работе.','I am not tired. Are you at home?']],
+[['How are you?','Как дела?'],['I am fine, thank you','Я в порядке, спасибо'],['Are you at home?','Вы дома?'],['I am not at work','Я не на работе'],['Where are you?','Где вы?'],['Who is she?','Кто она?'],['She is not a teacher','Она не учитель']],
+[['___ are you? — I am fine.','How',['How','Who','Where'],'How are you — как дела.'],['___ you at home?','Are',['Am','Is','Are'],'С you — are.'],['He is ___ here. (не)','not',['no','not','who'],'Внутри предложения «не» — это not.']],
+[['How are you?','Как дела?','I am fine, thank you','Хорошо, спасибо','I am at name','She is a teacher'],['Where are you?','Где вы?','I am at home','Я дома','I am fine','Yes, I am']])
+]};
+})();
+
+window.CONTENT.lessons.push(
+{"id": "this", "title": "5. Это и то: a, an", "icon": "👉", "words": [["this", "это, этот", "ðɪs", "This is a book."], ["that", "то, тот", "ðæt", "That is a pen."], ["book", "книга", "bʊk", "It is my book."], ["pen", "ручка", "pen", "This is a pen."], ["bag", "сумка", "bæɡ", "My bag is here."], ["phone", "телефон", "fəʊn", "Where is my phone?"], ["apple", "яблоко", "ˈæpl", "This is an apple."], ["table", "стол", "ˈteɪbl", "That is a table."]], "info": [["Это и то: a, an", "this — это (рядом), that — то (далеко).\nОдин предмет: a book. Перед гласным звуком: an apple.", "This is a book"]], "phrases": [["This is a book", "Это книга"], ["That is a pen", "То ручка"], ["This is an apple", "Это яблоко"], ["Is this your bag?", "Это ваша сумка?"], ["Where is my phone?", "Где мой телефон?"], ["That is not my table", "Это не мой стол"], ["My book is here", "Моя книга здесь"]], "gaps": [["This is ___ apple.", "an", ["a", "an", "are"], "Перед гласным звуком an."], ["This is ___ pen.", "a", ["a", "an", "am"], "Перед согласным a."], ["___ is that? — It is my bag. (что)", "What", ["What", "Who", "How"], "What — что."]], "dialog": [["Is this your phone?", "Это ваш телефон?", "Yes, it is", "Да", "Yes, I am", "No, she is"], ["What is that?", "Что это?", "That is a table", "Это стол", "I am a table", "He is here"]]},
+{"id": "family", "title": "6. Семья", "icon": "👨‍👩‍👧", "words": [["family", "семья", "ˈfæməli", "This is my family."], ["mother", "мама", "ˈmʌðə", "She is my mother."], ["father", "папа", "ˈfɑːðə", "He is my father."], ["sister", "сестра", "ˈsɪstə", "I have a sister."], ["brother", "брат", "ˈbrʌðə", "He is my brother."], ["son", "сын", "sʌn", "This is my son."], ["daughter", "дочь", "ˈdɔːtə", "She is my daughter."], ["child", "ребёнок", "tʃaɪld", "The child is happy."]], "info": [["Семья", "«У меня есть» — I have. С he и she — has.\nhis — его, her — её.\nI have a sister. She has a son.", "I have a brother"]], "phrases": [["I have a brother", "У меня есть брат"], ["She has a daughter", "У неё есть дочь"], ["This is my family", "Это моя семья"], ["His name is Tom", "Его зовут Том"], ["Her mother is a teacher", "Её мама учитель"], ["My father is at work", "Мой папа на работе"], ["Do you have a sister?", "У вас есть сестра?"]], "gaps": [["I ___ a son.", "have", ["have", "has", "is"], "С I — have."], ["He ___ a child.", "has", ["has", "have", "are"], "С he — has."], ["She is Anna. ___ father is here.", "Her", ["Her", "His", "She"], "her — её."]], "dialog": [["Do you have a brother?", "У вас есть брат?", "Yes, I do", "Да", "Yes, I am", "Yes, he has"], ["Who is she?", "Кто она?", "She is my mother", "Это моя мама", "He is my father", "I am fine"]]},
+{"id": "colors", "title": "7. Цвета и предметы", "icon": "🎨", "words": [["red", "красный", "red", "My bag is red."], ["blue", "синий, голубой", "bluː", "The car is blue."], ["green", "зелёный", "ɡriːn", "The apple is green."], ["black", "чёрный", "blæk", "I have a black pen."], ["white", "белый", "waɪt", "The table is white."], ["yellow", "жёлтый", "ˈjeləʊ", "It is yellow."], ["car", "машина", "kɑː", "This is my car."], ["color", "цвет", "ˈkʌlə", "What color is it?"]], "info": [["Цвета и предметы", "Цвет ставится перед предметом: a red bag.\nИли после is: The bag is red.\nWhat color is it? — Какого цвета?", "What color is it?"]], "phrases": [["What color is it?", "Какого это цвета?"], ["It is a red bag", "Это красная сумка"], ["My car is blue", "Моя машина синяя"], ["The apple is green", "Яблоко зелёное"], ["I have a black phone", "У меня чёрный телефон"], ["The table is white", "Стол белый"], ["Is your pen yellow?", "Ваша ручка жёлтая?"]], "gaps": [["It is a ___ bag. (красная)", "red", ["red", "read", "blue"], "red — красный."], ["The car ___ black.", "is", ["is", "are", "am"], "Один предмет — is."], ["I have ___ white car.", "a", ["a", "an", "is"], "white начинается с согласного."]], "dialog": [["What color is your car?", "Какого цвета ваша машина?", "It is blue", "Синяя", "It is a car color", "I am blue"], ["Is this bag black?", "Эта сумка чёрная?", "No, it is red", "Нет, красная", "No, I am not", "Yes, she has"]]},
+{"id": "age", "title": "8. Числа и возраст", "icon": "🎂", "words": [["eleven", "одиннадцать", "ɪˈlevn", "He is eleven."], ["twelve", "двенадцать", "twelv", "She is twelve."], ["twenty", "двадцать", "ˈtwenti", "I am twenty."], ["thirty", "тридцать", "ˈθɜːti", "He is thirty."], ["forty", "сорок", "ˈfɔːti", "My father is forty."], ["fifty", "пятьдесят", "ˈfɪfti", "She is fifty."], ["old", "старый; о возрасте", "əʊld", "How old are you?"], ["year", "год", "jɪə", "I am ten years old."]], "info": [["Числа и возраст", "О возрасте спрашивают: How old are you? (дословно: насколько вы старый)\nОтвет: I am thirty. Или: I am thirty years old.", "How old are you?"]], "phrases": [["How old are you?", "Сколько вам лет?"], ["I am thirty years old", "Мне тридцать лет"], ["My son is eleven", "Моему сыну одиннадцать"], ["She is twelve", "Ей двенадцать"], ["My mother is fifty", "Моей маме пятьдесят"], ["He is not forty", "Ему не сорок"], ["I am twenty", "Мне двадцать"]], "gaps": [["How ___ are you?", "old", ["old", "year", "many"], "How old — сколько лет."], ["I ___ twenty.", "am", ["am", "have", "is"], "О возрасте: am, не have."], ["He is ten ___ old.", "years", ["years", "year", "yes"], "Много лет — years."]], "dialog": [["How old is your son?", "Сколько лет вашему сыну?", "He is eleven", "Ему одиннадцать", "He has eleven", "I am old"], ["How old are you?", "Сколько вам лет?", "I am thirty", "Мне тридцать", "I have thirty", "I am fine"]]},
+{"id": "countries", "title": "9. Страны и откуда вы", "icon": "🌍", "words": [["country", "страна", "ˈkʌntri", "It is a big country."], ["city", "город", "ˈsɪti", "I live in a city."], ["from", "из", "frɒm", "I am from Russia."], ["Russia", "Россия", "ˈrʌʃə", "Russia is big."], ["England", "Англия", "ˈɪŋɡlənd", "He is from England."], ["English", "английский", "ˈɪŋɡlɪʃ", "I learn English."], ["live", "жить", "lɪv", "I live in Moscow."], ["big", "большой", "bɪɡ", "My city is big."]], "info": [["Страны и откуда вы", "Where are you from? — Откуда вы?\nI am from Russia. I live in Moscow.\nС he и she: lives.", "Where are you from?"]], "phrases": [["Where are you from?", "Откуда вы?"], ["I am from Russia", "Я из России"], ["I live in a big city", "Я живу в большом городе"], ["He is from England", "Он из Англии"], ["She lives in Russia", "Она живёт в России"], ["Do you speak English?", "Вы говорите по-английски?"], ["My country is big", "Моя страна большая"]], "gaps": [["I am ___ Russia.", "from", ["from", "in", "at"], "from — из."], ["She ___ in a city.", "lives", ["lives", "live", "living"], "С she добавляем -s."], ["I live ___ Moscow.", "in", ["in", "on", "from"], "В городе — in."]], "dialog": [["Where are you from?", "Откуда вы?", "I am from Russia", "Из России", "I am at Russia", "I live from"], ["Do you speak English?", "Вы говорите по-английски?", "Yes, a little", "Да, немного", "Yes, I am", "No, it is not"]]},
+{"id": "food", "title": "10. Еда и напитки", "icon": "🍎", "words": [["water", "вода", "ˈwɔːtə", "I drink water."], ["tea", "чай", "tiː", "I like tea."], ["coffee", "кофе", "ˈkɒfi", "She drinks coffee."], ["milk", "молоко", "mɪlk", "I have milk."], ["bread", "хлеб", "bred", "I eat bread."], ["soup", "суп", "suːp", "The soup is hot."], ["like", "нравиться, любить", "laɪk", "I like apples."], ["eat", "есть, кушать", "iːt", "I eat soup."]], "info": [["Еда и напитки", "I like tea. — Я люблю чай.\nОтрицание: I do not like milk.\nВопрос: Do you like coffee?\nС he, she: likes, does.", "I like tea"]], "phrases": [["I like tea", "Я люблю чай"], ["I do not like milk", "Я не люблю молоко"], ["Do you like coffee?", "Вы любите кофе?"], ["She likes soup", "Она любит суп"], ["I eat bread", "Я ем хлеб"], ["Water, please", "Воды, пожалуйста"], ["He does not eat apples", "Он не ест яблоки"]], "gaps": [["___ you like tea?", "Do", ["Do", "Does", "Are"], "С you — do."], ["She ___ coffee.", "likes", ["likes", "like", "is like"], "С she — likes."], ["I do ___ like soup.", "not", ["not", "no", "none"], "Отрицание — do not."]], "dialog": [["Do you like coffee?", "Вы любите кофе?", "No, I do not", "Нет", "No, I am not", "No, I does not"], ["Tea or water?", "Чай или воду?", "Water, please", "Воду, пожалуйста", "Yes, or", "I am water"]]},
+{"id": "days", "title": "11. Дни и время суток", "icon": "📅", "words": [["Monday", "понедельник", "ˈmʌndeɪ", "Today is Monday."], ["Friday", "пятница", "ˈfraɪdeɪ", "I like Friday."], ["Sunday", "воскресенье", "ˈsʌndeɪ", "Sunday is fine."], ["today", "сегодня", "təˈdeɪ", "Today is Friday."], ["morning", "утро", "ˈmɔːnɪŋ", "Good morning!"], ["evening", "вечер", "ˈiːvnɪŋ", "Good evening!"], ["night", "ночь", "naɪt", "Good night!"], ["good", "хороший, добрый", "ɡʊd", "Good morning!"]], "info": [["Дни и время суток", "Дни недели: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. Всегда с большой буквы.\non Monday — в понедельник, in the morning — утром.", "Good morning"]], "phrases": [["Good morning", "Доброе утро"], ["Good evening", "Добрый вечер"], ["Good night", "Спокойной ночи"], ["Today is Monday", "Сегодня понедельник"], ["I work on Friday", "Я работаю в пятницу"], ["I do not work on Sunday", "Я не работаю в воскресенье"], ["I drink tea in the morning", "Я пью чай утром"]], "gaps": [["I work ___ Monday.", "on", ["on", "in", "at"], "С днями — on."], ["___ the morning", "in", ["in", "on", "at"], "in the morning."], ["___ is today? — Monday. (какой)", "What day", ["What day", "How old", "Who"], "What day — какой день."]], "dialog": [["What day is it today?", "Какой сегодня день?", "It is Friday", "Пятница", "I am Friday", "In the morning"], ["Good morning!", "Доброе утро!", "Good morning", "Доброе утро", "Good night", "Goodbye"]]});
+// итоговый тест: по слову и фразе из разных тем
+{const l=window.CONTENT.lessons;window.CONTENT.lessons.push({id:'a0test',title:'12. Итоговый тест A0',test:true,words:[],info:[],phrases:l.flatMap(x=>x.phrases),gaps:l.flatMap(x=>x.gaps),dialog:l.flatMap(x=>x.dialog)})}
+
+// переводы предложений с пропусками
+{const T={"hello": "Как вас зовут?|Меня зовут Кейт.", "pronouns": "Анна → она|Том → он|Анна и Том → они", "be1": "Я устала.|Она счастлива.|Они здесь.", "be2": "Как дела? — Я в порядке.|Вы дома?|Его здесь нет.", "this": "Это яблоко.|Это ручка.|Что это? — Это моя сумка.", "family": "У меня есть сын.|У него есть ребёнок.|Она Анна. Её папа здесь.", "colors": "Это красная сумка.|Машина чёрная.|У меня белая машина.", "age": "Сколько вам лет?|Мне двадцать.|Ему десять лет.", "countries": "Я из России.|Она живёт в городе.|Я живу в Москве.", "food": "Вы любите чай?|Она любит кофе.|Я не люблю суп.", "days": "Я работаю в понедельник.|утром|Какой сегодня день? — Понедельник."};window.CONTENT.lessons.forEach(l=>{if(!l.test)(T[l.id]||'').split('|').forEach((t,n)=>{if(l.gaps[n])l.gaps[n][4]=t})})}
+
+window.CONTENT.lessons.push(
+{"id": "t1", "title": "Present Simple: обычно", "words": [["read", "читать", "riːd", "I read every day."], ["write", "писать", "raɪt", "I write at work."], ["play", "играть", "pleɪ", "We play on Sunday."], ["sleep", "спать", "sliːp", "I sleep at night."], ["cook", "готовить еду", "kʊk", "She cooks soup."], ["usually", "обычно", "ˈjuːʒuəli", "I usually drink tea."], ["every", "каждый", "ˈevri", "I work every day."], ["day", "день", "deɪ", "It is a good day."]], "info": [["Present Simple: обычно", "Это то, что бывает ОБЫЧНО, каждый день, всегда.\n\nI work. — Я работаю.\nHe works. — Он работает (с he, she, it добавь -s).\nНе: I do not work. He does not work.\nВопрос: Do you work? Does he work?\n\nСлова-подсказки: usually, every day.", "I read every day"]], "phrases": [["I read every day", "Я читаю каждый день"], ["She cooks soup", "Она готовит суп"], ["We play on Sunday", "Мы играем в воскресенье"], ["I usually sleep at night", "Я обычно сплю ночью"], ["He does not write", "Он не пишет"], ["Do you cook?", "Вы готовите?"], ["He reads in the morning", "Он читает утром"]], "gaps": [["She ___ every day.", "reads", ["read", "reads", "reading"], "С she нужна -s.", "Она читает каждый день."], ["___ he play?", "Does", ["Do", "Does", "Is"], "С he — does.", "Он играет?"], ["I do not ___ soup.", "cook", ["cook", "cooks", "cooking"], "После do not глагол без изменений.", "Я не готовлю суп."]], "dialog": [["Do you read every day?", "Вы читаете каждый день?", "Yes, I do", "Да", "Yes, I am", "Yes, he does"], ["What do you do on Sunday?", "Что вы делаете в воскресенье?", "I usually cook", "Я обычно готовлю", "I cooking now", "I am Sunday"]], "section": "Времена"},
+{"id": "t2", "title": "Present Continuous: сейчас", "words": [["now", "сейчас", "naʊ", "I am reading now."], ["run", "бежать", "rʌn", "He is running."], ["walk", "идти пешком", "wɔːk", "I am walking home."], ["speak", "говорить", "spiːk", "She is speaking English."], ["listen", "слушать", "ˈlɪsn", "I am listening."], ["watch", "смотреть", "wɒtʃ", "We are watching."], ["look", "глядеть", "lʊk", "Look at me."], ["sit", "сидеть", "sɪt", "I am sitting here."]], "info": [["Present Continuous: сейчас", "Это то, что происходит ПРЯМО СЕЙЧАС.\n\nam / is / are + глагол с -ing\nI am reading. — Я читаю (сейчас).\nНе: He is not running.\nВопрос: Are you listening?\n\nСлово-подсказка: now.", "I am reading now"]], "phrases": [["I am reading now", "Я сейчас читаю"], ["He is running", "Он бежит"], ["She is speaking English", "Она говорит по-английски"], ["We are walking home", "Мы идём домой"], ["I am not sleeping", "Я не сплю"], ["Are you listening?", "Вы слушаете?"], ["They are sitting here", "Они сидят здесь"]], "gaps": [["I ___ reading.", "am", ["am", "is", "are"], "С I — am.", "Я читаю."], ["He is ___ now.", "running", ["run", "runs", "running"], "Сейчас — глагол с -ing.", "Он сейчас бежит."], ["___ you listening?", "Are", ["Do", "Are", "Is"], "С you — are.", "Вы слушаете?"]], "dialog": [["What are you doing?", "Что вы делаете?", "I am cooking", "Я готовлю", "I cook every day", "I am cook"], ["Are you sleeping?", "Вы спите?", "No, I am not", "Нет", "No, I do not", "Yes, he is"]]},
+{"id": "t3", "title": "Past Simple: вчера", "words": [["yesterday", "вчера", "ˈjestədeɪ", "I worked yesterday."], ["was", "был (I, he, she, it)", "wɒz", "I was at home."], ["were", "были (you, we, they)", "wɜː", "They were here."], ["went", "пошёл, ходил", "went", "I went home."], ["saw", "видел", "sɔː", "I saw a car."], ["had", "имел"], [" был у меня", "hæd", "I had a dog."], ["did", "делал"], [" помощник прошлого", "dɪd", "Did you work?"], ["ago", "назад (о времени)", "əˈɡəʊ", "a year ago"]], "info": [["Past Simple: вчера", "Это то, что УЖЕ БЫЛО.\n\nОбычный глагол + -ed: work → worked.\nОсобые: go → went, see → saw, have → had.\nНе: I did not work.\nВопрос: Did you work?\nПосле did глагол снова обычный!\nbe: I was, you were.", "I worked yesterday"]], "phrases": [["I worked yesterday", "Я работала вчера"], ["I was at home", "Я была дома"], ["They were here", "Они были здесь"], ["She went home", "Она пошла домой"], ["I saw a car", "Я видела машину"], ["I did not cook", "Я не готовила"], ["Did you sleep?", "Вы спали?"]], "gaps": [["I ___ at work yesterday.", "was", ["am", "was", "were"], "С I в прошлом — was.", "Я вчера была на работе."], ["Did you ___ home?", "go", ["go", "went", "goes"], "После did — обычная форма.", "Вы пошли домой?"], ["She ___ a film yesterday.", "watched", ["watch", "watches", "watched"], "Прошлое: -ed.", "Вчера она посмотрела фильм."]], "dialog": [["Where were you yesterday?", "Где вы были вчера?", "I was at home", "Я была дома", "I am at home", "I were home"], ["Did you work?", "Вы работали?", "Yes, I did", "Да", "Yes, I do", "Yes, I was work"]]},
+{"id": "t4", "title": "Future: will и going to", "words": [["tomorrow", "завтра", "təˈmɒrəʊ", "I will call tomorrow."], ["will", "буду (помощник будущего)", "wɪl", "I will help."], ["going", "идущий"], [" собираюсь", "ˈɡəʊɪŋ", "I am going to read."], ["soon", "скоро", "suːn", "See you soon."], ["next", "следующий", "nekst", "next week"], ["week", "неделя", "wiːk", "I work all week."], ["buy", "покупать", "baɪ", "I will buy bread."], ["help", "помогать", "help", "I will help you."]], "info": [["Future: will и going to", "Это то, что ЕЩЁ БУДЕТ.\n\nwill + глагол: решили сейчас, обещаем.\nI will help you.\nНе: I will not go. Вопрос: Will you help?\n\nam/is/are going to + глагол: уже запланировали.\nI am going to buy a car.", "I will help you"]], "phrases": [["I will help you", "Я вам помогу"], ["I will buy bread tomorrow", "Я куплю хлеб завтра"], ["She will not go", "Она не пойдёт"], ["Will you help me?", "Вы мне поможете?"], ["I am going to read", "Я собираюсь читать"], ["We are going to cook", "Мы собираемся готовить"], ["See you soon", "До скорой встречи"]], "gaps": [["I will ___ you.", "help", ["help", "helps", "helping"], "После will глагол не меняется.", "Я вам помогу."], ["She is going ___ sleep.", "to", ["to", "at", "will"], "going to + глагол.", "Она собирается спать."], ["___ you call tomorrow?", "Will", ["Will", "Do", "Are"], "Вопрос о будущем — will.", "Вы позвоните завтра?"]], "dialog": [["Will you help me?", "Вы мне поможете?", "Yes, I will", "Да", "Yes, I am", "Yes, I did"], ["What are you going to do?", "Что вы собираетесь делать?", "I am going to cook", "Я собираюсь готовить", "I cooked yesterday", "I will to cook"]]});
+
+// подробные объяснения времён
+{const I={"t1": [["Present Simple: обычно", "КОГДА так говорят? Когда что-то бывает всегда, часто, по привычке. Не обязательно прямо сейчас.\n\nПредставь: ты каждое утро пьёшь чай.\nI drink tea. — Я пью чай (вообще, обычно).\n\nСлова-подсказки:\nusually — обычно\nevery day — каждый день\non Monday — по понедельникам", "I drink tea"], ["Как построить", "КТО + что делает.\n\nI work. — Я работаю.\nYou work. — Ты работаешь.\nWe work. — Мы работаем.\nThey work. — Они работают.\n\nА вот он, она, оно любят хвостик -s:\nHe works. — Он работает.\nShe works. — Она работает.\nIt works. — Это работает.", "He works"], ["Какой хвостик: -s, -es, -ies", "Только для he, she, it.\n\n1) Обычно просто -s:\nread → reads (читает)\nplay → plays (играет)\n\n2) После s, sh, ch, x, o добавляем -es:\nwatch → watches (смотрит)\ngo → goes (идёт)\n\n3) Согласная + y: y убегает, приходит -ies:\nstudy → studies (учится)\n\n4) Особое слово:\nhave → has (имеет)\n\nКак звучит: reads — «з», cooks — «с», watches — «из».", "She watches. He goes. She studies."], ["Нет и вопрос", "Нужен помощник do. Для he, she, it — does.\n\nI do not cook. — Я не готовлю.\nHe does not cook. — Он не готовит.\nDo you cook? — Ты готовишь?\nDoes she cook? — Она готовит?\n\nВажно: does уже забрал хвостик -s себе. Поэтому cook, а не cooks.", "Does she cook?"]], "t2": [["Present Continuous: сейчас", "КОГДА так говорят? Когда это происходит прямо сейчас, пока ты говоришь.\n\nI drink tea. — Я пью чай (обычно).\nI am drinking tea. — Я сейчас пью чай (чашка в руке).\n\nСлова-подсказки:\nnow — сейчас\nLook! — Смотри!", "I am drinking tea"], ["Как построить", "Две части: помощник + глагол с хвостиком -ing.\n\nI am reading. — Я читаю.\nYou are reading. — Ты читаешь.\nHe is reading. — Он читает.\nShe is reading. — Она читает.\nWe are reading. — Мы читаем.\nThey are reading. — Они читают.\n\nБез am, is, are нельзя.", "She is reading"], ["Как меняется слово с -ing", "1) Обычно просто добавь -ing:\nread → reading (читающий)\nsleep → sleeping (спящий)\n\n2) Немая e уходит:\nwrite → writing (пишущий)\n\n3) Короткое слово «гласная + согласная»: согласная удваивается:\nrun → running (бегущий)\nsit → sitting (сидящий)\n\n4) ie меняется на y:\nlie → lying (лежащий)\n\ning читается как «ин» в нос.", "Writing. Running. Sitting."], ["Нет и вопрос", "Помощника do тут нет. Работают am, is, are.\n\nI am not sleeping. — Я не сплю.\nHe is not running. — Он не бежит.\nAre you listening? — Ты слушаешь?\nIs she cooking? — Она готовит?", "Are you listening?"]], "t3": [["Past Simple: раньше", "КОГДА так говорят? Когда это уже случилось и закончилось: вчера, в прошлом году.\n\nI work. — Я работаю (обычно).\nI worked yesterday. — Я работала вчера.\n\nСлова-подсказки:\nyesterday — вчера\na week ago — неделю назад\n\nХорошая новость: для I, he, she, they форма одна.", "I worked yesterday"], ["Как меняется слово с -ed", "1) Обычно добавь -ed:\nwork → worked (работал)\nplay → played (играл)\n\n2) Есть e на конце — только -d:\nlive → lived (жил)\n\n3) Согласная + y: -ied:\nstudy → studied (учился)\n\n4) Короткое слово: удвоение:\nstop → stopped (остановился)\n\nКак звучит:\nworked — «т»\nplayed — «д»\nwanted — «ид» (после t и d)", "Worked. Played. Wanted."], ["Особые слова", "Они не берут -ed, а меняются целиком. Их учим парами.\n\ngo → went (пошёл)\nsee → saw (увидел)\nhave → had (имел)\ndo → did (сделал)\neat → ate (съел)\ndrink → drank (выпил)\nbuy → bought (купил)\nread → read (читал, звучит «ред»)\n\nbe → was: I, he, she, it\nbe → were: you, we, they", "Went. Saw. Had. Ate. Bought."], ["Нет и вопрос", "Помощник did для всех.\n\nI did not go. — Я не ходила.\nDid you work? — Ты работала?\n\nВажно: did уже показывает прошлое, поэтому глагол обычный: go, а не went.\n\nС was и were помощник не нужен:\nI was not at home. — Меня не было дома.\nWere you there? — Ты была там?", "Did you work?"]], "t4": [["Future: потом", "КОГДА так говорят? Когда это ещё не случилось: завтра, скоро.\n\nСлова-подсказки:\ntomorrow — завтра\nsoon — скоро\nnext week — на следующей неделе\n\nЕсть два главных способа: will и going to.", "See you tomorrow"], ["will: решила сейчас или обещаю", "КТО + will + обычный глагол.\n\nI will help. — Я помогу.\nShe will come. — Она придёт.\nThey will buy bread. — Они купят хлеб.\n\nХвостиков нет: не helps, не helping.\n\nКоротко: I will = I’ll.\n\nI will not go. — Я не пойду.\nWill you help? — Ты поможешь?", "I will help"], ["going to: уже запланировала", "am, is, are + going to + обычный глагол.\n\nI am going to read. — Я собираюсь читать.\nHe is going to cook. — Он собирается готовить.\nWe are going to buy a car. — Мы собираемся купить машину.\n\nНет: I am not going to sleep. — Я не собираюсь спать.\nВопрос: Are you going to work? — Ты собираешься работать?", "I am going to read"], ["Все времена вместе", "Один глагол cook (готовить):\n\nI cook every day. — Я готовлю каждый день.\nI am cooking now. — Я готовлю сейчас.\nI cooked yesterday. — Я готовила вчера.\nI will cook tomorrow. — Я приготовлю завтра.", "I cooked yesterday. I will cook tomorrow."]]};window.CONTENT.lessons.forEach(l=>{if(I[l.id])l.info=I[l.id]})}
+
+window.CONTENT.lessons.push(
+{"id": "a1pl", "title": "A1-1. Один и много", "words": [["chair", "стул", "tʃeə", "This is a chair."], ["window", "окно", "ˈwɪndəʊ", "The window is big."], ["box", "коробка", "bɒks", "I have a box."], ["key", "ключ", "kiː", "Where is my key?"], ["man", "мужчина", "mæn", "He is a man."], ["woman", "женщина", "ˈwʊmən", "She is a woman."], ["children", "дети", "ˈtʃɪldrən", "The children play."], ["many", "много", "ˈmeni", "I have many books."]], "info": [["Один и много", "Один предмет: a chair — стул.\nМного: chairs — стулья.\n\nПросто приклей в конец -s:\nkey → keys (ключи)\nwindow → windows (окна)\n\nПеред «много» слово a убираем.", "One chair, two chairs"], ["Когда -es и -ies", "После s, x, ch, sh добавляем -es:\nbox → boxes (коробки)\nwatch → watches (часы)\n\nСогласная + y → -ies:\ncity → cities (города)\nfamily → families (семьи)", "Boxes. Watches. Cities."], ["Особые слова", "Их учим парами:\nman → men (мужчины)\nwoman → women (женщины, читаем «уИмин»)\nchild → children (дети)\nperson → people (люди)\n\nС ними -s не нужен.", "Man, men. Woman, women. Child, children."]], "phrases": [["I have two chairs", "У меня два стула"], ["The windows are big", "Окна большие"], ["Where are my keys?", "Где мои ключи?"], ["These boxes are red", "Эти коробки красные"], ["She has many books", "У неё много книг"], ["The children are at home", "Дети дома"], ["They are good men", "Они хорошие мужчины"]], "gaps": [["two ___", "boxes", ["box", "boxs", "boxes"], "После x добавляем -es.", "две коробки"], ["three ___", "children", ["childs", "children", "child"], "Особое слово.", "трое детей"], ["The keys ___ here.", "are", ["is", "are", "am"], "Много — are.", "Ключи здесь."]], "dialog": [["How many chairs do you have?", "Сколько у вас стульев?", "I have four chairs", "У меня четыре стула", "I have four chair", "I am four"], ["Where are the children?", "Где дети?", "They are at home", "Они дома", "He is at home", "It is a child"]], "section": "A1"},
+{"id": "a1there", "title": "A1-2. Что где есть", "words": [["room", "комната", "ruːm", "This is my room."], ["bed", "кровать", "bed", "There is a bed."], ["sofa", "диван", "ˈsəʊfə", "The sofa is new."], ["kitchen", "кухня", "ˈkɪtʃɪn", "I am in the kitchen."], ["under", "под", "ˈʌndə", "under the table"], ["near", "около", "nɪə", "near the window"], ["new", "новый", "njuː", "It is new."], ["some", "несколько, немного", "sʌm", "some books"]], "info": [["Есть или нет", "Хочешь сказать, что где-то что-то ЕСТЬ?\n\nОдин: There is a bed. — Есть кровать.\nМного: There are two beds. — Есть две кровати.\n\nПо-русски начинаем с места: «В комнате есть кровать».\nПо-английски место в конце: There is a bed in the room.", "There is a bed in the room"], ["Где именно", "in — в\non — на\nunder — под\nnear — около\n\nThe key is under the sofa. — Ключ под диваном.", "The key is under the sofa"], ["Нет и вопрос", "There is not a sofa. — Дивана нет.\nIs there a kitchen? — Есть ли кухня?\nYes, there is. — Да.\nNo, there is not. — Нет.\nAre there any chairs? — Есть ли стулья?", "Is there a kitchen?"]], "phrases": [["There is a bed in my room", "В моей комнате есть кровать"], ["There are two windows", "Есть два окна"], ["Is there a kitchen?", "Есть ли кухня?"], ["The key is under the sofa", "Ключ под диваном"], ["The bed is near the window", "Кровать около окна"], ["There is not a table", "Стола нет"], ["There are some books on the table", "На столе несколько книг"]], "gaps": [["There ___ a sofa.", "is", ["is", "are", "am"], "Один — is.", "Есть диван."], ["There ___ two beds.", "are", ["is", "are", "be"], "Два — are.", "Есть две кровати."], ["The bag is ___ the table. (под)", "under", ["under", "near", "on"], "under — под.", "Сумка под столом."]], "dialog": [["Is there a sofa in your room?", "В вашей комнате есть диван?", "Yes, there is", "Да", "Yes, it has", "Yes, there are"], ["Where is the key?", "Где ключ?", "It is on the table", "Он на столе", "There are a table", "Yes, it is"]]},
+{"id": "a1got", "title": "A1-3. У меня есть: have got", "words": [["got", "часть have got: имеется", "ɡɒt", "I have got a car."], ["dog", "собака", "dɒɡ", "I have got a dog."], ["cat", "кошка", "kæt", "She has got a cat."], ["house", "дом (здание)", "haʊs", "We have got a house."], ["garden", "сад", "ˈɡɑːdn", "It has got a garden."], ["computer", "компьютер", "kəmˈpjuːtə", "He has got a computer."], ["money", "деньги", "ˈmʌni", "I have not got money."], ["time", "время", "taɪm", "Have you got time?"]], "info": [["У меня есть", "have got значит то же, что have: «у меня есть». Так часто говорят в разговоре, особенно в Британии.\n\nI have got a dog. — У меня есть собака.\nWe have got a house. — У нас есть дом.\n\nС he, she, it — has got:\nShe has got a cat. — У неё есть кошка.", "I have got a dog"], ["Нет и вопрос", "I have not got a car. — У меня нет машины.\nHe has not got time. — У него нет времени.\n\nhave выходит вперёд, и получается вопрос:\nHave you got a cat? — У тебя есть кошка?\nYes, I have. — Да.\nHas she got a dog? — У неё есть собака?", "Have you got a cat?"]], "phrases": [["I have got a dog", "У меня есть собака"], ["She has got a cat", "У неё есть кошка"], ["We have got a new house", "У нас новый дом"], ["Have you got a computer?", "У вас есть компьютер?"], ["I have not got money", "У меня нет денег"], ["Has he got a garden?", "У него есть сад?"], ["I have not got time", "У меня нет времени"]], "gaps": [["She ___ got a dog.", "has", ["has", "have", "is"], "С she — has.", "У неё есть собака."], ["___ you got a car?", "Have", ["Has", "Have", "Do"], "С you — have.", "У вас есть машина?"], ["We have ___ a garden.", "got", ["got", "get", "go"], "have got — «есть».", "У нас есть сад."]], "dialog": [["Have you got a cat?", "У вас есть кошка?", "Yes, I have", "Да", "Yes, I do got", "Yes, I am"], ["Has he got time?", "У него есть время?", "No, he has not", "Нет", "No, he is not", "No, he have not"]]});
+
+window.CONTENT.lessons.push(
+{"id": "a1time", "title": "A1-4. Который час", "words": [["clock", "часы (настенные)", "klɒk", "Look at the clock."], ["hour", "час", "ˈaʊə", "one hour"], ["minute", "минута", "ˈmɪnɪt", "five minutes"], ["half", "половина", "hɑːf", "half past one"], ["quarter", "четверть", "ˈkwɔːtə", "a quarter past two"], ["past", "после, «после часа»", "pɑːst", "ten past five"], ["early", "рано", "ˈɜːli", "It is early."], ["late", "поздно", "leɪt", "I am late."]], "info": [["Ровно и половина", "Спрашиваем: What time is it? — Который час?\n\nРовно: It is five o’clock. — Пять часов.\nПоловина: It is half past five. — Половина шестого (дословно: половина после пяти).", "It is five o’clock"], ["Четверть и минуты", "past — после часа:\na quarter past five — 5:15\nten past five — 5:10\n\nto — без скольки:\na quarter to six — без четверти шесть (5:45)\n\nat five — в пять.", "A quarter to six"]], "phrases": [["What time is it?", "Который час?"], ["It is five o’clock", "Сейчас пять часов"], ["It is half past seven", "Половина восьмого"], ["I get up at seven", "Я встаю в семь"], ["It is a quarter to six", "Без четверти шесть"], ["I am late", "Я опаздываю"], ["It is ten past two", "Десять минут третьего"]], "gaps": [["It is half ___ two.", "past", ["past", "to", "at"], "half past — половина после.", "Половина третьего."], ["I work ___ nine.", "at", ["at", "in", "on"], "Время — at.", "Я работаю в девять."], ["It is five ___.", "o’clock", ["o’clock", "hour", "clock"], "Ровный час.", "Пять часов."]], "dialog": [["What time is it?", "Который час?", "It is one o’clock", "Час", "It is one hour clock", "I am one"], ["Are you late?", "Вы опаздываете?", "No, it is early", "Нет, ещё рано", "No, I do not", "Yes, it has"]]},
+{"id": "a1can", "title": "A1-5. Я умею: can", "words": [["can", "уметь, мочь", "kæn", "I can read."], ["cannot", "не могу", "ˈkænɒt", "I cannot go."], ["swim", "плавать", "swɪm", "She can swim."], ["drive", "водить машину", "draɪv", "Can you drive?"], ["sing", "петь", "sɪŋ", "I can sing."], ["dance", "танцевать", "dɑːns", "We can dance."], ["draw", "рисовать", "drɔː", "He can draw."], ["well", "хорошо (как делаю)", "wel", "I sing well."]], "info": [["Умею и могу", "can = умею, могу.\nОн одинаков для всех, хвостика -s нет:\nI can swim. He can swim.\n\nПосле can глагол без to.", "He can swim"], ["Нет и вопрос", "I cannot drive. — Я не умею водить. (коротко can’t)\nCan you sing? — Ты умеешь петь?\nYes, I can. — Да.\nCan I help? — Можно помочь?", "Can you sing?"]], "phrases": [["I can swim", "Я умею плавать"], ["She can draw well", "Она хорошо рисует"], ["I cannot drive", "Я не умею водить машину"], ["Can you dance?", "Вы умеете танцевать?"], ["He can sing", "Он умеет петь"], ["Can I help you?", "Могу я вам помочь?"], ["We cannot go now", "Мы не можем идти сейчас"]], "gaps": [["He can ___.", "swim", ["swims", "swim", "to swim"], "После can без -s и to.", "Он умеет плавать."], ["___ you drive?", "Can", ["Can", "Do can", "Are"], "Вопрос начинаем с can.", "Вы водите машину?"], ["She sings ___.", "well", ["well", "good", "fine can"], "Как поёт — well.", "Она хорошо поёт."]], "dialog": [["Can you swim?", "Вы умеете плавать?", "Yes, I can", "Да", "Yes, I swim can", "Yes, I am"], ["Can you drive?", "Вы водите?", "No, I cannot", "Нет", "No, I do not can", "No, I am not"]]},
+{"id": "a1cafe", "title": "A1-6. В кафе", "words": [["menu", "меню", "ˈmenjuː", "The menu, please."], ["juice", "сок", "dʒuːs", "orange juice"], ["sandwich", "бутерброд", "ˈsænwɪdʒ", "a cheese sandwich"], ["cake", "торт, пирожное", "keɪk", "I like cake."], ["sugar", "сахар", "ˈʃʊɡə", "no sugar"], ["please", "пожалуйста (просьба)", "pliːz", "Tea, please."], ["want", "хотеть", "wɒnt", "I want tea."], ["bill", "счёт", "bɪl", "The bill, please."]], "info": [["Как вежливо заказать", "Вежливо: I would like … — Я бы хотела …\nПроще: Can I have …, please? — Можно мне …?\n\nI want — «я хочу», звучит резковато.\n\nВ конце: The bill, please. — Счёт, пожалуйста.", "I would like a coffee, please"]], "phrases": [["I would like a coffee", "Я бы хотела кофе"], ["Can I have the menu, please?", "Можно меню, пожалуйста?"], ["Tea with milk, please", "Чай с молоком, пожалуйста"], ["No sugar, thank you", "Без сахара, спасибо"], ["The bill, please", "Счёт, пожалуйста"], ["Would you like some cake?", "Хотите торт?"], ["I want some juice", "Я хочу сока"]], "gaps": [["I ___ like a sandwich.", "would", ["would", "will be", "am"], "would like — хотела бы.", "Я бы хотела бутерброд."], ["Can I ___ the bill?", "have", ["have", "has", "having"], "После can обычная форма.", "Можно счёт?"], ["Tea ___ milk.", "with", ["with", "in", "on"], "with — с.", "Чай с молоком."]], "dialog": [["What would you like?", "Что вы хотите?", "A coffee, please", "Кофе, пожалуйста", "I am a coffee", "Yes, I can"], ["Would you like sugar?", "Вам сахар?", "No, thank you", "Нет, спасибо", "No, I am not", "Yes, it is"]]},
+{"id": "a1shop", "title": "A1-7. В магазине", "words": [["shop", "магазин", "ʃɒp", "The shop is near."], ["price", "цена", "praɪs", "The price is good."], ["pound", "фунт (деньги)", "paʊnd", "two pounds"], ["cheap", "дешёвый", "tʃiːp", "It is cheap."], ["expensive", "дорогой", "ɪkˈspensɪv", "It is expensive."], ["much", "много (не посчитать)", "mʌtʃ", "How much is it?"], ["card", "карта", "kɑːd", "I pay by card."], ["pay", "платить", "peɪ", "I will pay."]], "info": [["Сколько стоит", "How much is it? — Сколько это стоит?\nHow much are they? — Сколько они стоят?\n\nIt is five pounds. — Пять фунтов.\n\nmany — то, что можно посчитать: many apples.\nmuch — нельзя посчитать: much water.", "How much is it?"]], "phrases": [["How much is it?", "Сколько это стоит?"], ["It is five pounds", "Это стоит пять фунтов"], ["It is very expensive", "Это очень дорого"], ["This bag is cheap", "Эта сумка дешёвая"], ["Can I pay by card?", "Можно оплатить картой?"], ["I will take it", "Я это возьму"], ["How much are these apples?", "Сколько стоят эти яблоки?"]], "gaps": [["How ___ is it?", "much", ["much", "many", "old"], "О цене — how much.", "Сколько стоит?"], ["How much ___ they?", "are", ["is", "are", "am"], "they — are.", "Сколько они стоят?"], ["I pay ___ card.", "by", ["by", "on", "at"], "by card — картой.", "Я плачу картой."]], "dialog": [["Can I help you?", "Вам помочь?", "How much is this?", "Сколько это стоит?", "How old is this?", "I am help"], ["Cash or card?", "Наличные или карта?", "Card, please", "Картой, пожалуйста", "Yes, or", "It is a car"]]},
+{"id": "a1way", "title": "A1-8. Как пройти", "words": [["street", "улица", "striːt", "This is my street."], ["left", "налево", "left", "Turn left."], ["right", "направо, верно", "raɪt", "Turn right."], ["straight", "прямо", "streɪt", "Go straight."], ["turn", "поворачивать", "tɜːn", "Turn left here."], ["station", "станция, вокзал", "ˈsteɪʃn", "Where is the station?"], ["bank", "банк", "bæŋk", "near the bank"], ["far", "далеко", "fɑː", "Is it far?"]], "info": [["Спросить дорогу", "Excuse me, where is the station?\n— Извините, где вокзал?\n\nОтвет:\nGo straight. — Идите прямо.\nTurn left. — Поверните налево.\nTurn right. — Поверните направо.\n\nКоманда — это просто глагол без «ты».", "Turn left"]], "phrases": [["Excuse me, where is the bank?", "Извините, где банк?"], ["Go straight", "Идите прямо"], ["Turn left here", "Поверните здесь налево"], ["The station is on the right", "Вокзал справа"], ["Is it far?", "Это далеко?"], ["It is near the shop", "Это рядом с магазином"], ["I do not know this street", "Я не знаю эту улицу"]], "gaps": [["___ left.", "Turn", ["Turn", "Turns", "Turning"], "Команда — глагол без окончания.", "Поверните налево."], ["It is ___ the right.", "on", ["on", "in", "at"], "on the right — справа.", "Это справа."], ["___ me, where is the bank?", "Excuse", ["Excuse", "Sorry for", "Please to"], "Excuse me — извините.", "Извините, где банк?"]], "dialog": [["Is the station far?", "Вокзал далеко?", "No, it is near", "Нет, близко", "No, I am not", "Yes, I turn"], ["Where is the bank?", "Где банк?", "Go straight", "Идите прямо", "I am a bank", "It is half past"]]});
+
+window.CONTENT.lessons.push(
+{"id": "a1wear", "title": "A1-9. Одежда", "words": [["dress", "платье", "dres", "a red dress"], ["shirt", "рубашка", "ʃɜːt", "a white shirt"], ["shoes", "туфли, обувь", "ʃuːz", "new shoes"], ["coat", "пальто", "kəʊt", "a warm coat"], ["hat", "шляпа, шапка", "hæt", "a black hat"], ["jeans", "джинсы", "dʒiːnz", "blue jeans"], ["wear", "носить (одежду)", "weə", "I wear jeans."], ["wearing", "носящий, сейчас на мне", "ˈweərɪŋ", "I am wearing a coat."]], "info": [["Что на мне", "I usually wear jeans. — Я обычно ношу джинсы.\nI am wearing a dress. — На мне сейчас платье.\n\nshoes и jeans всегда во множественном числе:\nThese jeans are new. — Эти джинсы новые.", "I am wearing a dress"]], "phrases": [["I am wearing a dress", "На мне платье"], ["He is wearing a white shirt", "На нём белая рубашка"], ["I usually wear jeans", "Я обычно ношу джинсы"], ["These shoes are new", "Эти туфли новые"], ["Where is my coat?", "Где моё пальто?"], ["I like your hat", "Мне нравится ваша шляпа"], ["What are you wearing?", "Что на вас надето?"]], "gaps": [["She is ___ a coat.", "wearing", ["wear", "wears", "wearing"], "Сейчас — глагол с -ing.", "На ней пальто."], ["These jeans ___ new.", "are", ["is", "are", "am"], "jeans — много.", "Эти джинсы новые."], ["I ___ jeans every day.", "wear", ["wear", "wearing", "am wear"], "Обычно — без -ing.", "Я ношу джинсы каждый день."]], "dialog": [["Do you like this dress?", "Вам нравится это платье?", "Yes, I do", "Да", "Yes, I am", "Yes, it like"], ["What are you wearing?", "Что на вас?", "I am wearing jeans", "На мне джинсы", "I wearing jeans", "I am jeans"]]},
+{"id": "a1sky", "title": "A1-10. Погода", "words": [["weather", "погода", "ˈweðə", "The weather is good."], ["sunny", "солнечно", "ˈsʌni", "It is sunny."], ["rain", "дождь", "reɪn", "I like rain."], ["raining", "идёт дождь", "ˈreɪnɪŋ", "It is raining."], ["snow", "снег", "snəʊ", "white snow"], ["cold", "холодный", "kəʊld", "It is cold."], ["hot", "жаркий, горячий", "hɒt", "It is hot."], ["warm", "тёплый", "wɔːm", "It is warm today."]], "info": [["О погоде", "Начинаем с It is:\nIt is cold. — Холодно.\nIt is sunny. — Солнечно.\n\nСейчас идёт: It is raining. It is snowing.\nСпросить: What is the weather like? — Какая погода?", "It is cold today"]], "phrases": [["What is the weather like?", "Какая погода?"], ["It is cold today", "Сегодня холодно"], ["It is warm and sunny", "Тепло и солнечно"], ["It is raining now", "Сейчас идёт дождь"], ["I do not like snow", "Я не люблю снег"], ["It was hot yesterday", "Вчера было жарко"], ["It will be cold tomorrow", "Завтра будет холодно"]], "gaps": [["___ is cold.", "It", ["It", "This is", "There"], "О погоде — It.", "Холодно."], ["It ___ hot yesterday.", "was", ["is", "was", "were"], "Вчера — was.", "Вчера было жарко."], ["It will ___ warm.", "be", ["be", "is", "was"], "После will — be.", "Будет тепло."]], "dialog": [["What is the weather like?", "Какая погода?", "It is sunny", "Солнечно", "I am sunny", "Yes, it is like"], ["Is it raining?", "Идёт дождь?", "No, it is not", "Нет", "No, I am not", "No, it does not"]]},
+{"id": "a1job", "title": "A1-11. Работа", "words": [["job", "работа, должность", "dʒɒb", "I like my job."], ["office", "офис", "ˈɒfɪs", "I work in an office."], ["doctor", "врач", "ˈdɒktə", "She is a doctor."], ["driver", "водитель", "ˈdraɪvə", "He is a driver."], ["manager", "руководитель", "ˈmænɪdʒə", "I am a manager."], ["start", "начинать", "stɑːt", "I start at nine."], ["finish", "заканчивать", "ˈfɪnɪʃ", "I finish at five."], ["busy", "занятой", "ˈbɪzi", "I am busy."]], "info": [["О своей работе", "What do you do? — Кем вы работаете?\n\nI am a doctor. — Я врач (не забудь a).\nI work in an office. — Я работаю в офисе.\nI start at nine and finish at five.", "What do you do?"]], "phrases": [["What do you do?", "Кем вы работаете?"], ["I am a manager", "Я руководитель"], ["She is a doctor", "Она врач"], ["I work in an office", "Я работаю в офисе"], ["I start work at nine", "Я начинаю работу в девять"], ["He finishes at five", "Он заканчивает в пять"], ["I am busy today", "Я сегодня занята"]], "gaps": [["I am ___ doctor.", "a", ["a", "an", "the one"], "Перед профессией a.", "Я врач."], ["He ___ at five.", "finishes", ["finish", "finishes", "finishing"], "He + -es после sh.", "Он заканчивает в пять."], ["I work ___ an office.", "in", ["in", "on", "at to"], "в офисе — in.", "Я работаю в офисе."]], "dialog": [["What do you do?", "Кем вы работаете?", "I am a driver", "Я водитель", "I do a driver", "I am fine"], ["Are you busy?", "Вы заняты?", "Yes, I am", "Да", "Yes, I do", "Yes, I have"]]});
+{const a=window.CONTENT.lessons.filter(l=>l.id.startsWith('a1'));window.CONTENT.lessons.push({id:'a1test',title:'A1-12. Итоговый тест A1',test:true,words:[],info:[],phrases:a.flatMap(l=>l.phrases),gaps:a.flatMap(l=>l.gaps),dialog:a.flatMap(l=>l.dialog)})}
+
+// склеиваем карточки, перевод которых разорвался на две части
+window.CONTENT.lessons.forEach(l=>{const w=l.words;for(let i=0;i<w.length-1;i++)if(w[i].length===2){w[i]=[w[i][0],w[i][1]+', '+w[i+1][0].trim(),w[i+1][1],w[i+1][2]];w.splice(i+1,1)}});
+
+// Числа и ситуации
+(()=>{const rows=t=>t.trim().split('\n').map(r=>r.split('|'));
+const add=(id,title,section,w,info,p,g,d)=>window.CONTENT.lessons.push({id,title,...(section&&{section}),words:rows(w),info,phrases:rows(p),gaps:rows(g).map(([s,a,x,y,why,ru])=>[s,a,[a,x,y],why,ru]),dialog:rows(d)});
+add('num1','Числа: как они собираются','Числа',`
+thirteen|тринадцать|ˌθɜːˈtiːn|thirteen days — тринадцать дней
+fifteen|пятнадцать|ˌfɪfˈtiːn|fifteen minutes — пятнадцать минут
+sixty|шестьдесят|ˈsɪksti|sixty-three — шестьдесят три
+seventy|семьдесят|ˈsevənti|seventy pounds — семьдесят фунтов
+eighty|восемьдесят|ˈeɪti|eighty-five — восемьдесят пять
+ninety|девяносто|ˈnaɪnti|ninety-nine — девяносто девять
+hundred|сотня, сто|ˈhʌndrəd|one hundred — сто
+thousand|тысяча|ˈθaʊzənd|one thousand — тысяча`,
+[['Шаг 1. Кирпичики 0–12','Их просто запоминаем.\n\n0 zero (зИроу)\n1 one (уАн)\n2 two (туу)\n3 three (срии)\n4 four (фоо)\n5 five (файв)\n6 six (сикс)\n7 seven (сЭвн)\n8 eight (эйт)\n9 nine (найн)\n10 ten (тэн)\n11 eleven (илЭвн)\n12 twelve (туЭлв)','one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve'],
+['Шаг 2. 13–19: хвостик -teen','teen — это «плюс десять». Тянем «тИИн».\n\n14 = four + teen → fourteen\n16 → sixteen\n17 → seventeen\n18 → eighteen (одна t)\n19 → nineteen\n\nДва слова меняются:\n13 → thirteen (не threeteen)\n15 → fifteen (не fiveteen)','thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen'],
+['Шаг 3. Десятки: хвостик -ty','ty — это «десятков». Звучит коротко: «ти».\n\n20 twenty\n30 thirty\n40 forty (без буквы u)\n50 fifty\n60 sixty\n70 seventy\n80 eighty\n90 ninety\n\nНе путайте: thirteen (13, конец длинный) и thirty (30, начало ударное).','twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety'],
+['Шаг 4. Составные: 63','Сначала десяток, потом единица, между ними чёрточка.\n\n63 = 60 + 3 → sixty-three\n21 = 20 + 1 → twenty-one\n48 = 40 + 8 → forty-eight\n99 = 90 + 9 → ninety-nine','sixty-three, twenty-one, forty-eight'],
+['Шаг 5. Сотни: 146','Сколько сотен + hundred + остаток.\n\n146 = one hundred + forty + six\n→ one hundred forty-six\n\n305 → three hundred five\n712 → seven hundred twelve\n\nhundred без -s: two hundred.\nВ британском перед остатком есть and: one hundred and forty-six.','one hundred forty-six'],
+['Шаг 6. Тысячи','Тысячи + thousand + сотни + остаток.\n\n1000 → one thousand\n2026 → two thousand twenty-six\n5300 → five thousand three hundred\n\nthousand тоже без -s.','two thousand twenty-six']],
+`sixty three|шестьдесят три
+one hundred forty six|сто сорок шесть
+I am thirty five|Мне тридцать пять
+two hundred pounds|двести фунтов
+fifteen minutes|пятнадцать минут
+three hundred five|триста пять
+two thousand twenty six|две тысячи двадцать шесть`,
+`63 = sixty-___|three|thirteen|thirty|Единица без хвостика.|шестьдесят три
+146 = one ___ forty-six|hundred|hundreds|thousand|hundred без -s.|сто сорок шесть
+15 = ___|fifteen|fiveteen|fifty|five меняется на fif.|пятнадцать
+80 = ___|eighty|eighteen|eight|Десятки кончаются на -ty.|восемьдесят`,
+`How much is it?|Сколько это стоит?|It is sixty three pounds|Шестьдесят три фунта|It is sixty three years|I am pounds
+What is your room number?|Какой у вас номер комнаты?|It is one hundred forty six|Сто сорок шесть|I am one hundred|Yes, it is`);
+add('s_rest','Заказываем обед в ресторане','Ситуации',`
+waiter|официант|ˈweɪtə|Excuse me, waiter! — Извините, официант!
+lunch|обед|lʌntʃ|I have lunch at one. — Я обедаю в час.
+order|заказывать, заказ|ˈɔːdə|I want to order. — Я хочу сделать заказ.
+salad|салат|ˈsæləd|a green salad — зелёный салат
+chicken|курица|ˈtʃɪkɪn|chicken soup — куриный суп
+fish|рыба|fɪʃ|I like fish. — Я люблю рыбу.
+rice|рис|raɪs|chicken with rice — курица с рисом
+tasty|вкусный|ˈteɪsti|It is very tasty. — Очень вкусно.`,
+[['Порядок в ресторане','A table for two, please. (Столик на двоих.)\nI would like the fish. (Я бы хотела рыбу.)\nFor me, a salad. (Мне салат.)\nThe bill, please. (Счёт, пожалуйста.)','I would like the fish, please']],
+`A table for two, please|Столик на двоих, пожалуйста
+I would like a salad|Я бы хотела салат
+I would like to order|Я хочу сделать заказ
+Chicken with rice, please|Курицу с рисом, пожалуйста
+It is very tasty|Это очень вкусно
+I do not eat meat|Я не ем мясо
+Can I have some water?|Можно воды?`,
+`A table ___ two.|for|to|at|for — для.|Столик на двоих.
+I would like ___ order.|to|for|at|would like to + действие.|Я хочу сделать заказ.
+Chicken ___ rice.|with|on|in|with — с.|Курица с рисом.`,
+`Are you ready to order?|Готовы сделать заказ?|Yes, I would like the fish|Да, я бы хотела рыбу|Yes, I am fish|I like order
+Anything to drink?|Что будете пить?|Water, please|Воду, пожалуйста|Rice, please|Yes, I do`);
+add('s_shop','Делаем покупки','',`
+buy|покупать|baɪ|I want to buy a bag. — Я хочу купить сумку.
+size|размер|saɪz|What size? — Какой размер?
+small|маленький|smɔːl|It is too small. — Слишком мало.
+large|крупный, большой размер|lɑːdʒ|a large coat — пальто большого размера
+try on|примерить|traɪ ɒn|Can I try it on? — Можно примерить?
+cash|наличные|kæʃ|I pay in cash. — Я плачу наличными.
+receipt|чек|rɪˈsiːt|Here is your receipt. — Вот ваш чек.
+just looking|просто смотрю|dʒʌst ˈlʊkɪŋ|I am just looking. — Я просто смотрю.`,
+[['В магазине одежды','I am just looking. (Я просто смотрю.)\nCan I try it on? (Можно примерить?)\nIt is too big. (Слишком велико.)\nI will take it. (Беру.)','Can I try it on?']],
+`I am just looking|Я просто смотрю
+Can I try it on?|Можно это примерить?
+It is too small|Это слишком маленькое
+Do you have a large size?|У вас есть большой размер?
+I will take it|Я это возьму
+Can I have a receipt?|Можно чек?
+I will pay in cash|Я заплачу наличными`,
+`Can I try it ___?|on|in|at|try on — примерить.|Можно примерить?
+It is ___ small.|too|to|two|too — слишком.|Слишком маленькое.
+I pay ___ cash.|in|on|at|in cash — наличными.|Я плачу наличными.`,
+`Can I help you?|Вам помочь?|No, thank you, I am just looking|Нет, спасибо, я просто смотрю|No, I am help|Yes, it is
+What size are you?|Какой у вас размер?|Small, please|Маленький, пожалуйста|I am ten years old|It is cash`);
+add('s_air','В терминале аэропорта','',`
+airport|аэропорт|ˈeəpɔːt|I am at the airport. — Я в аэропорту.
+flight|рейс|flaɪt|My flight is late. — Мой рейс задерживается.
+gate|выход на посадку|ɡeɪt|Where is gate five? — Где выход пять?
+ticket|билет|ˈtɪkɪt|Here is my ticket. — Вот мой билет.
+passport|паспорт|ˈpɑːspɔːt|Your passport, please. — Ваш паспорт, пожалуйста.
+baggage|багаж|ˈbæɡɪdʒ|Where is my baggage? — Где мой багаж?
+toilet|туалет|ˈtɔɪlət|Where is the toilet? — Где туалет?
+exit|выход из здания|ˈeksɪt|The exit is on the left. — Выход слева.`,
+[['Ищем путь','Check-in — регистрация.\nDepartures — вылет.\nArrivals — прилёт.\nBaggage claim — выдача багажа.\n\nWhere is gate ten? (Где выход десять?)','Where is gate ten?']],
+`Where is gate ten?|Где выход десять?
+Here is my passport|Вот мой паспорт
+My flight is late|Мой рейс задерживается
+Where is the toilet?|Где туалет?
+I cannot find my baggage|Я не могу найти свой багаж
+Where is the exit?|Где выход из здания?
+Is this the gate to London?|Это выход на рейс в Лондон?`,
+`Where ___ gate two?|is|are|am|Один выход — is.|Где выход два?
+Here is ___ ticket. (мой)|my|me|I|my — мой.|Вот мой билет.
+I cannot ___ the gate.|find|finds|finding|После cannot обычный глагол.|Я не могу найти выход на посадку.`,
+`Can I see your passport?|Можно ваш паспорт?|Yes, here it is|Да, вот он|Yes, I see|No, I am passport
+Excuse me, where is gate three?|Извините, где выход три?|Go straight and turn right|Прямо и направо|It is three o’clock|I am a gate`);
+add('s_city','Показываем город гостям','',`
+museum|музей|mjuˈziːəm|This is a museum. — Это музей.
+park|парк|pɑːk|a big park — большой парк
+square|площадь|skweə|the main square — главная площадь
+church|церковь|tʃɜːtʃ|an old church — старая церковь
+river|река|ˈrɪvə|The river is wide. — Река широкая.
+bridge|мост|brɪdʒ|a new bridge — новый мост
+beautiful|красивый|ˈbjuːtɪfl|It is beautiful. — Это красиво.
+show|показывать|ʃəʊ|I will show you. — Я вам покажу.`,
+[['Экскурсия','Welcome to my city! (Добро пожаловать в мой город!)\nLet us go to the park. (Пойдёмте в парк.)\nOn the left you can see a museum. (Слева виден музей.)','Welcome to my city']],
+`Welcome to my city|Добро пожаловать в мой город
+I will show you the square|Я покажу вам площадь
+This is an old church|Это старая церковь
+The river is beautiful|Река красивая
+Let us go to the park|Пойдёмте в парк
+You can see the bridge|Вы можете увидеть мост
+Do you like museums?|Вы любите музеи?`,
+`Welcome ___ my city.|to|in|at|welcome to — добро пожаловать в.|Добро пожаловать в мой город.
+This is ___ old church.|an|a|are|old с гласного звука.|Это старая церковь.
+You can ___ the river.|see|sees|seeing|После can обычный глагол.|Вы можете увидеть реку.`,
+`What is this?|Что это?|This is our museum|Это наш музей|I am a museum|Yes, it is
+Can we walk there?|Можно туда дойти пешком?|Yes, it is near|Да, это близко|Yes, I am|No, it is a bridge`);
+add('s_fam','Представляем членов семьи','',`
+husband|муж|ˈhʌzbənd|This is my husband. — Это мой муж.
+wife|жена|waɪf|This is his wife. — Это его жена.
+parents|родители|ˈpeərənts|my parents — мои родители
+grandmother|бабушка|ˈɡrænmʌðə|She is my grandmother. — Это моя бабушка.
+grandfather|дедушка|ˈɡrænfɑːðə|He is my grandfather. — Это мой дедушка.
+aunt|тётя|ɑːnt|my aunt Anna — моя тётя Анна
+uncle|дядя|ˈʌŋkl|my uncle Tom — мой дядя Том
+meet|знакомиться, встречать|miːt|Nice to meet you. — Приятно познакомиться.`,
+[['Как представить','This is my husband. (Это мой муж.)\nThese are my parents. (Это мои родители.)\nNice to meet you. (Приятно познакомиться.)\nОтвет: Nice to meet you too. (Мне тоже.)','Nice to meet you']],
+`This is my husband|Это мой муж
+These are my parents|Это мои родители
+Nice to meet you|Приятно познакомиться
+My grandmother is eighty|Моей бабушке восемьдесят
+His wife is a doctor|Его жена врач
+My uncle lives in London|Мой дядя живёт в Лондоне
+Meet my aunt|Познакомьтесь с моей тётей`,
+`___ are my parents.|These|This|That|Много людей — these.|Это мои родители.
+Nice to ___ you.|meet|meets|meeting|После to обычный глагол.|Приятно познакомиться.
+She is Tom’s wife. ___ name is Anna.|Her|His|She|her — её.|Она жена Тома. Её зовут Анна.`,
+`This is my wife.|Это моя жена.|Nice to meet you|Приятно познакомиться|Goodbye to you|I am wife
+Who are they?|Кто они?|They are my parents|Это мои родители|He is my uncle|We are fine`);
+add('s_season','Обсуждаем времена года','',`
+season|время года|ˈsiːzn|my favourite season — моё любимое время года
+winter|зима|ˈwɪntə|Winter is cold. — Зима холодная.
+spring|весна|sprɪŋ|in spring — весной
+summer|лето|ˈsʌmə|Summer is hot. — Лето жаркое.
+autumn|осень|ˈɔːtəm|in autumn — осенью
+favourite|любимый|ˈfeɪvərɪt|my favourite colour — мой любимый цвет
+flower|цветок|ˈflaʊə|a red flower — красный цветок
+leaf|лист дерева|liːf|a yellow leaf — жёлтый лист`,
+[['Четыре времени года','winter — зима, spring — весна, summer — лето, autumn — осень (в США: fall).\n\nС ними предлог in: in summer (летом).\nMy favourite season is spring. (Моё любимое время года — весна.)','winter, spring, summer, autumn']],
+`My favourite season is summer|Моё любимое время года — лето
+It is cold in winter|Зимой холодно
+I like flowers in spring|Я люблю цветы весной
+The leaves are yellow in autumn|Осенью листья жёлтые
+I swim in summer|Летом я плаваю
+What season do you like?|Какое время года вы любите?
+It often rains in autumn|Осенью часто идёт дождь`,
+`It is hot ___ summer.|in|on|at|С временами года in.|Летом жарко.
+The ___ are red.|leaves|leafs|leaf|leaf — leaves.|Листья красные.
+My favourite season ___ winter.|is|are|am|Одно — is.|Моё любимое время года — зима.`,
+`What is your favourite season?|Какое ваше любимое время года?|My favourite season is spring|Моё любимое — весна|I am spring|Yes, I do
+Do you like winter?|Вы любите зиму?|No, it is too cold|Нет, слишком холодно|No, I am not|Yes, it does`);
+})();
+
+</script>
+<script>
+// Справочник. Правило: [id, название, объяснение, примеры «слово=перевод», исключения]
+window.RULEBOOK=[
+['Чтение: дополнения',[
+['r','Гласная перед r','r меняет звук гласной и сама почти не слышна (в британском варианте).\nar — долгое «а», or — «о», er, ir, ur — звук вроде «ё».','car=машина;for=для;her=её;girl=девочка;turn=поворот','are=есть: e не читается;work=работа: or после w звучит как «ё»'],
+['silent','Немые буквы','Эти буквы пишем, но не читаем: k перед n, w перед r, b после m, e на конце слова.','know=знать;write=писать;climb=взбираться;home=дом',''],
+['weak','Безударные гласные','Без ударения гласная часто звучит как слабое «э» или «а». Писать её всё равно надо точно.','teacher=учитель;student=ученик;seven=семь','']]],
+['Правописание',[
+['cap','Заглавные буквы','С большой буквы: начало предложения, I (я), имена, страны, языки, дни недели, месяцы.','I am Anna=Я Анна;English=английский;Monday=понедельник',''],
+['s','Окончания -s и -es','Обычно добавляем -s. После s, x, ch, sh, o — -es.','friends=друзья;boxes=коробки;watches=часы','photos=фото;pianos=пианино'],
+['y','Замена y на i','Согласная + y: меняем y на i и добавляем -es или -ed. После гласной y остаётся.','city, cities=города;study, studied=учился;day, days=дни',''],
+['double','Удвоение согласной','Короткое слово кончается на «гласная + согласная»: перед -ing, -ed, -er согласную удваиваем. w, x, y не удваиваем.','sit, sitting=сидит;stop, stopped=остановился;big, bigger=больше','open, opening=открытие: ударение на первом слоге'],
+['e','Немая e перед окончанием','Перед -ing немая e убирается. Перед -d она остаётся.','make, making=делает;like, liked=понравилось','see, seeing=видит'],
+['ie','ie или ei','Чаще пишут ie, а после c — ei.','friend=друг;field=поле;receive=получать','their=их;eight=восемь']]],
+['Основы предложения',[
+['be','am, is, are','I am. He, she, it is. You, we, they are. Отрицание: not после них. Вопрос: ставим их в начало.','I am here=Я здесь;Are you ready?=Вы готовы?;She is not here=Её здесь нет',''],
+['a','Артикли a и an','a перед согласным звуком, an перед гласным. Только с одним предметом, который можно посчитать.','a teacher=учитель;an apple=яблоко','an hour=час: h не читается;a university=университет: звучит «ю»'],
+['order','Порядок слов','Кто + что делает (или am, is, are) + остальное. Слова нельзя свободно переставлять.','I am a student=Я студентка;My name is Anna=Меня зовут Анна','']]],
+['Исключения',[
+['odd','Слова, которые надо запомнить','Читаются не по общим правилам. Учите написание вместе со звучанием.','one=один;two=два;who=кто;friend=друг;have=иметь;give=давать;come=приходить;love=любить;are=есть;you=ты, вы;what=что;where=где;ready=готовый;eight=восемь','']]]];
+// Разбор слов: слово: [id правила, объяснение]
+window.WORDNOTES=Object.fromEntries(`hello|book1|he + llo. Две l читаются как одна, o на конце — «оу».
+goodbye|book4|good + bye. oo читается как краткое «у», e на конце немая.
+yes|book2|y в начале слова — «й», e в закрытом слоге — «э».
+no|book1|o в открытом слоге — «оу».
+thank|book3|th — глухой звук, язык между зубами; a читается как «э».
+you|odd|ou здесь — долгое «у». Запомните.
+name|book1|a + согласная + немая e: a читается «эй».
+my|book1|y на конце короткого слова — «ай».
+your|odd|our читается как долгое «о».
+i|cap|«Я» всегда пишется большой буквой и читается «ай».
+he|book1|e в открытом слоге — долгое «и».
+she|book3|sh — «ш», e — долгое «и».
+it|book0|Закрытый слог: i — краткое «и».
+we|book1|e в открытом слоге — долгое «и».
+they|book3|th звонкий; ey читается «эй».
+friend|odd|ie читается как «э». Помогает: fri + end.
+am|book0|Закрытый слог: a — «э».
+is|book0|i краткое, а s звучит как «з».
+are|r|ar — долгое «а», e на конце немая.
+here|silent|ere читается «иэ», последняя e немая.
+happy|book0|a — «э», две p, на конце y читается «и».
+tired|e|tire + d: i читается «ай».
+ready|odd|ea здесь читается «э», не «и».
+student|book1|u в открытом слоге — «ю».
+not|book0|Закрытый слог: o — краткое «о».
+where|odd|wh — «у», h не читается; ere — «эа».
+who|odd|wh здесь читается как h, o — долгое «у».
+how|book4|ow — «ау».
+fine|book1|i + согласная + немая e: «ай».
+home|book1|o + согласная + немая e: «оу».
+work|r|or после w читается как «ё».
+teacher|book4|ea — долгое «и», ch — «ч», er — слабое «э».
+one|odd|Читается «уан», буквы w нет.
+two|odd|w не читается: «ту».`.split('\n').map(l=>{const[w,id,t]=l.split('|');return[w,[id,t]]}));
+
+window.RULEBOOK.push(
+['Грамматика A0–A1',[
+['this','this, that, these, those','this — этот (рядом), that — тот (далеко). Во множественном числе: these, those.','this book=эта книга;that house=тот дом;these books=эти книги;those houses=те дома',''],
+['there','there is, there are','Говорим, что где-то что-то есть. is — один предмет, are — несколько.','There is a cat=Там есть кошка;There are two cats=Там две кошки',''],
+['have','have и has','«У меня есть»: I, you, we, they have; he, she, it has.','I have a dog=У меня есть собака;She has a car=У неё есть машина',''],
+['ps','Present Simple','То, что бывает обычно. После he, she, it глагол получает -s или -es.','I work=Я работаю;He works=Он работает;She goes=Она ходит','have → has;do → does: читается «даз»'],
+['do','Вопросы и отрицания с do','Вопрос начинаем с do, для he, she, it — с does. Отрицание: do not, does not. После does глагол без -s.','Do you work?=Вы работаете?;Does he work?=Он работает?;I do not know=Я не знаю','С am, is, are и can слово do не нужно'],
+['can','can','«Могу, умею». Не меняется, после него глагол без to и без -s.','I can read=Я умею читать;She can swim=Она умеет плавать;I cannot go=Я не могу пойти',''],
+['prep','in, on, at','in — внутри, в городе, в месяце. on — на поверхности, в день недели. at — в точке, во время.','in the box=в коробке;on the table=на столе;on Monday=в понедельник;at five=в пять','at night=ночью;in the morning=утром'],
+['poss','Чей: my, his, her','my мой, your твой и ваш, his его, her её, its его (не о людях), our наш, their их.','his name=его имя;her house=её дом;our family=наша семья','']]],
+['Неправильные формы',[
+['plural','Множественное число не по правилу','Эти формы надо запомнить.','man, men=мужчины;woman, women=женщины;child, children=дети;person, people=люди;foot, feet=ступни;tooth, teeth=зубы;mouse, mice=мыши;fish, fish=рыбы',''],
+['past','Неправильные глаголы','Прошедшее время без -ed.','be, was, were=быть;have, had=иметь;go, went=идти;do, did=делать;see, saw=видеть;come, came=приходить;eat, ate=есть, кушать;say, said=сказать','']]],
+['Похожие слова',[
+['too','to, too, two','Звучат одинаково. to — в, к; too — тоже, слишком; two — два.','I go to work=Я иду на работу;Me too=Я тоже;two cats=две кошки',''],
+['their','their, there, they are','Звучат похоже. their — их; there — там; they are — они есть.','their house=их дом;over there=вон там;they are here=они здесь',''],
+['your','your и you are','your — ваш. you are (коротко you’re) — вы есть.','your name=ваше имя;you are right=вы правы',''],
+['its','its и it is','its — его (не о людях). it’s — это it is.','its name=его имя;it is cold=холодно',''],
+['he','he, his, she, her','he и she — кто? his и her — чей? или кого?','he is here=он здесь;his car=его машина;I know her=Я её знаю','']]]);
+// Тренировки: вопрос|верно|неверно|неверно
+window.DRILLS=Object.fromEntries(Object.entries({
+s:'box →|boxes|boxs|boxies;friend →|friends|friendes|friend;watch →|watches|watchs|watchies',
+y:'city →|cities|citys|cityes;day →|days|daies|dayes;study →|studied|studyed|studed',
+double:'sit + ing|sitting|siting|sitteng;stop + ed|stopped|stoped|stopt;open + ing|opening|openning|opning',
+e:'make + ing|making|makeing|makking;like + ed|liked|likeed|likked',
+ie:'друг|friend|freind|frend;их|their|thier|ther',
+be:'I ___ here.|am|is|are;We ___ ready.|are|is|am;___ he at home?|Is|Are|Am',
+a:'___ apple|an|a|are;___ teacher|a|an|is;___ hour|an|a|at',
+this:'___ books (эти)|these|this|that;___ house (тот)|that|these|those',
+there:'There ___ a dog.|is|are|am;There ___ two dogs.|are|is|be',
+have:'She ___ a cat.|has|have|is;They ___ a car.|have|has|are',
+ps:'He ___ here.|works|work|working;I ___ here.|work|works|working',
+do:'___ she work?|Does|Do|Is;___ you know?|Do|Does|Are',
+can:'She can ___.|swim|swims|to swim',
+prep:'___ Monday|on|in|at;___ the box (внутри)|in|on|at;___ five o’clock|at|on|in',
+poss:'он → ___ name|his|he|her;они → ___ house|their|there|they',
+plural:'child →|children|childs|childes;man →|men|mans|mens',
+past:'go →|went|goed|gone to;see →|saw|seed|sawed',
+too:'Me ___! (тоже)|too|to|two;I go ___ work.|to|too|two',
+their:'___ house (их)|their|there|they;over ___|there|their|they',
+your:'___ name (ваше)|your|you are|you',
+he:'I know ___. (её)|her|she|hers'
+}).map(([k,v])=>[k,v.split(';').map(x=>x.split('|'))]));
+
+Object.assign(window.WORDNOTES,{"this": ["book3", "th звонкий, i краткое."], "that": ["book3", "th звонкий, a читается «э»."], "book": ["book4", "oo — краткое «у»."], "pen": ["book0", "Закрытый слог: e — «э»."], "bag": ["book0", "a — «э»."], "phone": ["book3", "ph — «ф», e немая, o — «оу»."], "apple": ["", "Две p читаются как один звук, e на конце не читается."], "table": ["book1", "a — «эй»."], "family": ["book0", "a — «э», y на конце — «и»."], "mother": ["odd", "o читается как «а», th звонкий."], "father": ["odd", "a — долгое «а», th звонкий."], "sister": ["weak", "i краткое, er — слабое «э»."], "brother": ["odd", "o читается как «а»."], "son": ["odd", "o читается как «а»."], "daughter": ["odd", "augh — долгое «о», gh не читается."], "child": ["book3", "ch — «ч», i — «ай». Много: children."], "red": ["book0", "e — «э»."], "blue": ["odd", "ue — долгое «у»."], "green": ["book4", "ee — долгое «и»."], "black": ["book3", "ck — «к»."], "white": ["book3", "wh — «у», i — «ай», e немая."], "yellow": ["book2", "y в начале — «й», ow — «оу»."], "car": ["r", "ar — долгое «а»."], "color": ["odd", "o читается как «а». В британском: colour."], "eleven": ["weak", "Первая e без ударения."], "twelve": ["silent", "e на конце не читается."], "twenty": ["weak", "y на конце — «и»."], "thirty": ["r", "ir — звук вроде «ё»."], "forty": ["odd", "Пишется без u, хотя four с u."], "fifty": ["odd", "five → fif + ty."], "old": ["odd", "o перед ld читается «оу»."], "year": ["book2", "y — «й», ear — «иэ»."], "country": ["odd", "ou читается как «а»."], "city": ["book2", "c перед i — «с»."], "from": ["book0", "o краткое."], "russia": ["cap", "С большой буквы. ssi — «ш»."], "england": ["cap", "E здесь читается «и»."], "english": ["cap", "Языки пишутся с большой буквы."], "live": ["odd", "e на конце, но i краткое."], "big": ["book0", "i краткое."], "water": ["odd", "a читается как долгое «о»."], "tea": ["book4", "ea — долгое «и»."], "coffee": ["double", "Удвоены f и e."], "milk": ["book0", "i краткое."], "bread": ["odd", "ea здесь читается «э»."], "soup": ["odd", "ou — долгое «у»."], "like": ["book1", "i — «ай», e немая."], "eat": ["book4", "ea — долгое «и»."], "monday": ["cap", "o читается как «а»."], "friday": ["cap", "i — «ай», ay — «эй»."], "sunday": ["cap", "sun (солнце) + day."], "today": ["book4", "ay — «эй»."], "morning": ["r", "or — долгое «о», ng носовое."], "evening": ["book1", "Первая e — долгое «и»."], "night": ["silent", "gh не читается, i — «ай»."], "good": ["book4", "oo — краткое «у»."]});
+
+window.DRILLRU={"s": "коробки|друзья|часы", "y": "города|дни|учился", "double": "сидит|остановился|открытие", "e": "делает|понравилось", "ie": "friend — друг|their — их", "be": "Я здесь.|Мы готовы.|Он дома?", "a": "яблоко|учитель|час", "this": "эти книги|тот дом", "there": "Там есть собака.|Там две собаки.", "have": "У неё есть кошка.|У них есть машина.", "ps": "Он работает здесь.|Я работаю здесь.", "do": "Она работает?|Вы знаете?", "can": "Она умеет плавать.", "prep": "в понедельник|в коробке|в пять часов", "poss": "его имя|их дом", "plural": "ребёнок → дети|мужчина → мужчины", "past": "идти → пошёл|видеть → увидел", "too": "Я тоже!|Я иду на работу.", "their": "их дом|вон там", "your": "ваше имя", "he": "Я её знаю."};
+
+// Разбор «для ребёнка»: слово|как читать|объяснение (/ = новая строка)|похожие слова
+window.KID=Object.fromEntries(`hello|хэлОу|h — лёгкий выдох./Две буквы ll читаем как одно «л»./Буква o в конце поёт «оу».|no=нет,go=идти
+goodbye|гудбАй|Здесь два слова: good и bye./oo — короткое «у»./bye читаем «бай», e молчит.|bye=пока
+yes|йес|y в начале читается «й»./e — «э», s — «с».|yellow=жёлтый
+no|нОу|n — «н»./o стоит в конце и называет себя: «оу».|go=идти,so=так
+thank|сэнк|th: высуни кончик языка между зубами и скажи «с»./a — «э», nk — «нк» в нос.|bank=банк
+you|юу|y — «й», ou здесь — долгое «у»./Вместе: «юу». Это слово запоминаем.|soup=суп
+name|нЭйм|В конце буква e. Она молчит./Но она помогает букве a, и та называет себя: «эй».|cake=торт,game=игра
+my|май|m — «м»./y в конце короткого слова читается «ай».|by=у, около
+your|йоо|y — «й», our — долгое «о»./r в конце почти не слышно.|four=четыре
+i|ай|Одна буква — целое слово «я»./Пишем всегда большой.|hi=привет
+he|хии|h — выдох./e одна в конце называет себя: «ии».|me=мне,we=мы
+she|шии|s и h вместе дают «ш»./e называет себя: «ии».|ship=корабль
+it|ит|Буква i закрыта буквой t./Поэтому она короткая: «и».|sit=сидеть
+we|уии|w: губы трубочкой, как «у»./e — долгое «и».|he=он
+they|зЭй|th: язык между зубами и «з»./ey вместе поют «эй».|grey=серый
+friend|френд|Буква i молчит, слышно только «э»./Пиши так: fri + end.|
+am|эм|a закрыта буквой m и читается «э».|hat=шляпа
+is|из|i — короткое «и»./s здесь жужжит: «з».|his=его
+are|аа|ar — долгое «а»./e в конце молчит.|car=машина
+here|хИэ|h — выдох, ere — «иэ»./Последняя e молчит.|
+happy|хЭпи|a — «э»./Две pp читаем как одно «п»./y в конце — «и».|family=семья
+tired|тАйэд|i называет себя: «ай»./re звучит как «э», в конце «д».|fire=огонь
+ready|рЭди|ea здесь читается «э»./y в конце — «и».|bread=хлеб
+student|стьЮдэнт|u называет себя: «ю»./e без ударения, слабое «э».|music=музыка
+not|нот|o закрыта буквой t: короткое «о».|hot=горячий
+where|уЭа|wh — «у», h молчит./ere — «эа».|there=там
+who|хуу|Хитрое слово: w молчит./Читаем h и долгое «у».|
+how|хАу|h — выдох./ow вместе — «ау».|now=сейчас
+fine|файн|e в конце молчит./Она помогает i сказать «ай».|five=пять,nine=девять
+home|хОум|e молчит./Она помогает o сказать «оу».|nose=нос
+work|уёёк|w — «у», or после w звучит как «ё».|word=слово
+teacher|тИичэ|ea — долгое «и»./ch — «ч»./er в конце — слабое «э».|tea=чай
+what|уот|wh — «у», a — «о»./h молчит.|
+this|зис|th: язык между зубами, «з»./i — короткое «и».|these=эти
+that|зэт|th: язык между зубами, «з»./a — «э».|than=чем
+book|бук|Две o вместе — короткое «у».|look=смотреть,good=хороший
+pen|пен|e закрыта буквой n: «э».|ten=десять
+bag|бэг|a — «э»./g на конце звонкое, не говори «к».|cat=кот
+phone|фОун|p и h вместе — «ф»./e молчит, поэтому o — «оу».|photo=фото
+apple|Эпл|a — «э»./Две pp — одно «п»./e в конце не слышна.|
+table|тЭйбл|a называет себя: «эй»./le в конце — просто «л».|cable=кабель
+family|фЭмили|a — «э», i — «и»./y в конце — «и».|happy=счастливый
+mother|мАзэ|o здесь читается «а»./th — «з» с языком между зубами.|love=любить
+father|фААзэ|a — долгое «а»./th — «з» с языком между зубами.|
+sister|сИстэ|Читаем почти по буквам: sis + ter./er — слабое «э».|
+brother|брАзэ|Как mother, только в начале br./o — «а».|other=другой
+son|сан|Пишем o, а говорим «а».|come=приходить
+daughter|дООтэ|augh — долгое «о», буквы gh молчат.|
+child|чАйлд|ch — «ч»./i перед ld говорит «ай».|wild=дикий
+red|ред|Читаем по буквам: r, э, д./Язык не касается нёба на r.|bed=кровать
+blue|блуу|ue вместе — долгое «у».|true=правда
+green|гриин|Две e вместе — долгое «и».|see=видеть,tree=дерево
+black|блэк|a — «э»./c и k вместе — одно «к».|back=спина
+white|уАйт|wh — «у»./e молчит и помогает i сказать «ай».|like=нравиться
+yellow|йЭлоу|y — «й», ll — одно «л»./ow в конце — «оу».|window=окно
+car|каа|c — «к», ar — долгое «а».|far=далеко
+color|кАлэ|Первая o — «а», вторая — слабое «э».|
+eleven|илЭвн|Ударение на середине: e-LE-ven./Крайние звуки тихие.|seven=семь
+twelve|туэлв|tw — «ту» слитно./e в конце молчит.|
+twenty|туЭнти|tw — «ту», y в конце — «и».|
+thirty|сЁёти|th — «с» с языком между зубами./ir — «ё».|bird=птица
+forty|фООти|or — долгое «о»./Здесь нет u: forty.|
+fifty|фИфти|fif + ty. Буквы из five поменялись на f.|
+old|оулд|o перед ld говорит «оу».|cold=холодный
+year|йиэ|y — «й», ear — «иэ».|ear=ухо
+country|кАнтри|ou здесь читается «а»./y в конце — «и».|young=молодой
+city|сИти|c перед i читается «с»./y — «и».|
+from|фром|Читаем по буквам, o — короткое «о».|
+russia|рАшэ|u — «а», ssia — «шэ»./Страну пишем с большой буквы.|
+england|Инглэнд|Пишем E, а говорим «и».|
+english|Инглиш|E — «и», sh — «ш»./Язык пишем с большой буквы.|fish=рыба
+live|лив|i короткая, хотя в конце e./Это слово запоминаем.|give=давать
+big|биг|i — короткое «и», g — звонкое.|pig=свинья
+water|уООтэ|a здесь — долгое «о»./er — слабое «э».|
+tea|тии|ea вместе — долгое «и».|sea=море
+coffee|кОфи|Две ff — одно «ф»./Две ee — «и».|
+milk|милк|Читаем по буквам, i — короткое.|
+bread|бред|ea здесь читается «э».|head=голова
+soup|сууп|ou здесь — долгое «у».|group=группа
+like|лайк|e молчит и помогает i сказать «ай».|time=время
+eat|иит|ea — долгое «и», t в конце.|meat=мясо
+monday|мАндэй|o — «а», ay — «эй»./День пишем с большой буквы.|
+friday|фрАйдэй|i — «ай», ay — «эй».|
+sunday|сАндэй|sun (солнце) + day (день)./u — «а».|
+today|тудЭй|to + day./ay поёт «эй».|day=день
+morning|мООнин|or — долгое «о»./ng в конце: «н» в нос.|for=для
+evening|Иивнин|Первая e говорит «ии», вторая молчит.|
+night|найт|Буквы gh молчат./i говорит «ай».|light=свет
+good|гуд|Две o — короткое «у».|book=книга`.split('\n').map(l=>{const[w,...r]=l.split('|');return[w,r]}));
+
+for(const x of ["read|риид|ea — долгое «и». В прошедшем пишется так же, а читается «ред».", "write|райт|w молчит. e в конце тоже, она помогает i сказать «ай».", "play|плэй|ay вместе поёт «эй».", "sleep|слиип|Две e вместе — долгое «и».", "cook|кук|Две o — короткое «у».", "usually|юЮжуэли|u называет себя: «ю». s здесь жужжит: «ж».", "every|Эври|Средняя e молчит. y в конце — «и».", "day|дэй|ay — «эй».", "now|нАу|ow — «ау».", "run|ран|u закрыта буквой n: «а». С -ing две n: running.", "walk|уоок|a — долгое «о», l молчит.", "speak|спиик|ea — долгое «и».", "listen|лИсн|Буква t молчит.", "watch|уоч|wa — «уо», tch — «ч».", "look|лук|oo — короткое «у».", "sit|сит|i — короткое «и». С -ing две t: sitting.", "yesterday|йЕстэдэй|y — «й», в конце day.", "was|уоз|a — «о», s жужжит: «з».", "were|уёё|Читаем как долгое «ё» после «у».", "went|уэнт|Прошедшее от go. Читаем по буквам.", "saw|соо|aw — долгое «о». Прошедшее от see.", "had|хэд|a — «э». Прошедшее от have.", "did|дид|i — короткое «и». Прошедшее от do.", "ago|эгОу|a — слабое «э», o — «оу».", "tomorrow|тумОроу|Две r — одно «р», ow в конце — «оу».", "will|уил|w — «у», две l — одно «л».", "going|гОуинг|go + ing.", "soon|сууун|oo — долгое «у».", "next|нэкст|x читается «кс».", "week|уиик|ee — долгое «и».", "buy|бай|u молчит, слышно «бай».", "help|хэлп|h — выдох, дальше по буквам."]){const[w,r,t]=x.split("|");window.KID[w]=[r,t]}
+window.RULEBOOK.push(['Времена',[
+['t1','Present Simple: обычно','I work. He works. I do not work. Do you work?','I read every day=Я читаю каждый день;He reads=Он читает',''],
+['t2','Present Continuous: сейчас','am, is, are + глагол-ing. Происходит прямо сейчас.','I am reading now=Я сейчас читаю','know, like, want обычно без -ing: I like tea=Я люблю чай'],
+['t3','Past Simple: раньше','Глагол + -ed или особая форма. Вопрос и отрицание с did, глагол обычный.','I worked=Я работала;I did not go=Я не ходила','go, went=идти;see, saw=видеть;have, had=иметь'],
+['t4','Future: потом','will — решение или обещание. am going to — план.','I will help=Я помогу;I am going to read=Я собираюсь читать','']]]);
+
+// подробности времён берём из уроков; тренировки на окончания
+window.RULEBOOK.at(-1)[1].forEach(r=>{const l=window.CONTENT.lessons.find(x=>x.id===r[0]);if(l)r[2]=l.info.map(i=>i[0].toUpperCase()+'\n'+i[1]).join('\n\n')});
+for(const[k,v]of Object.entries({"t1": "he: go →|goes|gos|go;she: study →|studies|studys|studyes;he: play →|plays|plaies|playes", "t2": "write →|writing|writeing|writting;run →|running|runing|runned;sit →|sitting|siting|sits", "t3": "study →|studied|studyed|studed;go →|went|goed|gone to;stop →|stopped|stoped|stopt", "t4": "I will ___.|help|helps|helping;She is going ___ read.|to|at|will"}))window.DRILLS[k]=v.split(';').map(x=>x.split('|'));
+Object.assign(window.DRILLRU,{"t1": "он идёт|она учится|он играет", "t2": "пишущий|бегущий|сидящий", "t3": "учился|пошёл|остановился", "t4": "Я помогу.|Она собирается читать."});
+
+for(const x of ["chair|чЭа|ch — «ч», air — «эа».", "window|уИндоу|w — «у», ow в конце — «оу».", "box|бокс|o короткое, x — «кс».", "key|кии|ey здесь читается «ии».", "man|мэн|a — «э». Много: men «мен».", "woman|уУмэн|o читается «у». Много: women «уИмин».", "children|чИлдрэн|ch — «ч», i тут короткое.", "many|мЭни|a читается «э», y — «и».", "room|руум|oo — долгое «у».", "bed|бед|Читаем по буквам: e — «э».", "sofa|сОуфэ|o — «оу», a в конце слабое.", "kitchen|кИчин|tch — просто «ч».", "under|Андэ|u — «а», er — слабое «э».", "near|ниэ|ear — «иэ».", "new|нью|ew — «ю».", "some|сам|o — «а», e молчит.", "got|гот|Читаем по буквам, o короткое.", "dog|дог|o короткое, g звонкое.", "cat|кэт|c — «к», a — «э».", "house|хАус|ou — «ау», e молчит.", "garden|гААдн|ar — долгое «а».", "computer|кэмпьЮтэ|u называет себя: «ю».", "money|мАни|o — «а», ey — «и».", "time|тайм|e молчит и помогает i сказать «ай»."]){const[w,r,t]=x.split("|");window.KID[w]=[r,t]}
+
+for(const[w,k]of Object.entries({"clock": ["клок", "ck — просто «к»."], "hour": ["Ауэ", "h молчит."], "minute": ["мИнит", "u читается «и»."], "half": ["хааф", "l молчит."], "quarter": ["куООтэ", "qu — «ку»."], "past": ["пааст", "a — долгое «а»."], "early": ["Ёёли", "ear тут читается «ё»."], "late": ["лэйт", "e молчит, a — «эй»."], "can": ["кэн", "a — «э»."], "cannot": ["кЭнот", "Это can + not слитно."], "swim": ["суим", "sw — «су» слитно."], "drive": ["драйв", "e молчит, i — «ай»."], "sing": ["синг", "ng — «н» в нос."], "dance": ["даанс", "c перед e — «с»."], "draw": ["дроо", "aw — долгое «о»."], "well": ["уэл", "две l — одно «л»."], "menu": ["мЭнью", "u — «ю»."], "juice": ["джуус", "ui — долгое «у»."], "sandwich": ["сЭнуидж", "d почти не слышно."], "cake": ["кэйк", "e молчит, a — «эй»."], "sugar": ["шУгэ", "s тут читается «ш»."], "please": ["плииз", "ea — «ии», s — «з»."], "want": ["уонт", "a после w — «о»."], "bill": ["бил", "две l — одно «л»."], "shop": ["шоп", "sh — «ш»."], "price": ["прайс", "c перед e — «с»."], "pound": ["пАунд", "ou — «ау»."], "cheap": ["чиип", "ch — «ч», ea — «ии»."], "expensive": ["икспЭнсив", "x — «кс»."], "much": ["мач", "u — «а»."], "card": ["каад", "ar — долгое «а»."], "pay": ["пэй", "ay — «эй»."], "street": ["стриит", "ee — «ии»."], "left": ["лэфт", "Читаем по буквам."], "right": ["райт", "gh молчит."], "straight": ["стрэйт", "aigh — «эй»."], "turn": ["тёён", "ur — «ё»."], "station": ["стЭйшн", "tion — «шн»."], "bank": ["бэнк", "a — «э»."], "far": ["фаа", "ar — долгое «а»."]}))window.KID[w]??=k;
+for(const[w,k]of Object.entries({"dress": ["дрэс", "две s — одно «с»."], "shirt": ["шёёт", "sh — «ш», ir — «ё»."], "shoes": ["шууз", "oe — долгое «у»."], "coat": ["кОут", "oa — «оу»."], "hat": ["хэт", "a — «э»."], "jeans": ["джиинз", "ea — «ии»."], "wear": ["уЭа", "ear тут — «эа»."], "wearing": ["уЭаринг", "wear + ing."], "weather": ["уЭзэ", "th — «з» с языком между зубами."], "sunny": ["сАни", "sun + ny."], "rain": ["рэйн", "ai — «эй»."], "raining": ["рЭйнинг", "rain + ing."], "snow": ["сноу", "ow — «оу»."], "cold": ["коулд", "o перед ld — «оу»."], "hot": ["хот", "o короткое."], "warm": ["уоом", "ar после w — «о»."], "job": ["джоб", "j — «дж»."], "office": ["Офис", "c перед e — «с»."], "doctor": ["дОктэ", "or в конце — слабое «э»."], "driver": ["дрАйвэ", "drive + r."], "manager": ["мЭниджэ", "g перед e — «дж»."], "start": ["стаат", "ar — долгое «а»."], "finish": ["фИниш", "sh — «ш»."], "busy": ["бИзи", "u читается «и»."]}))window.KID[w]??=k;
+window.RULEBOOK.push(['A1',window.CONTENT.lessons.filter(l=>l.id.startsWith('a1')&&!l.test).map(l=>[l.id,l.title.slice(6),l.info.map(i=>i[0].toUpperCase()+'\n'+i[1]).join('\n\n'),'',''])]);
+
+// чтение новых слов
+for(const x of 'thirteen:сётИИн fifteen:фифтИИн sixty:сИксти seventy:сЭвнти eighty:Эйти ninety:нАйнти hundred:хАндрэд thousand:сАузэнд waiter:уЭйтэ lunch:ланч order:ООдэ salad:сЭлэд chicken:чИкин fish:фиш rice:райс tasty:тЭйсти buy:бай size:сайз small:смоол large:лаадж try:трай on:он cash:кэш receipt:рисИИт just:джаст looking:лУкинг airport:Эапоот flight:флайт gate:гэйт ticket:тИкит passport:пААспоот baggage:бЭгидж toilet:тОйлэт exit:Эксит museum:мьюзИэм park:паак square:скуЭа church:чёёч river:рИвэ bridge:бридж beautiful:бьЮтифл show:шОу husband:хАзбэнд wife:уАйф parents:пЭарэнтс grandmother:грЭнмазэ grandfather:грЭнфаазэ aunt:аант uncle:анкл meet:миит season:сИИзн winter:уИнтэ spring:спринг summer:сАмэ autumn:ООтэм favourite:фЭйврит flower:флАуэ leaf:лииф'.split(' ')){const[w,r]=x.split(':');window.KID[w]??=[r,'Большая буква — ударение. Послушайте и повторите.']}
+
+</script>
 <script type="module">
 const {NUMS,RULES,BOOK,lessons}=window.CONTENT||(document.body.textContent='Не найден файл content.js. Загрузите его рядом с index.html.',{});
 const WORDS=lessons.flatMap(l=>l.words);
@@ -242,7 +707,7 @@ const views={
   const seen=Object.entries(S.seen);if(seen.length){head('Из моих уроков');seen.forEach(([t,text])=>{const d=el('details','','card',box);el('summary',t,'',d);el('p',text,'',d).style.whiteSpace='pre-line'})}
   RB.forEach(([name,list])=>{head(name);list.forEach(r=>ruleBox(r[0],box))});
   q.oninput=()=>{const v=q.value.trim().toLowerCase();box.querySelectorAll(':scope>h2').forEach(h=>h.hidden=!!v);box.querySelectorAll(':scope>details').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(v))}},
- home(){clear('Мой английский');const c=el('div','','card'),last=S.history.at(-1);
+ home(){clear('Мой английский');el('p','Версия 31.12, уроков: '+lessons.length,'mute');const c=el('div','','card'),last=S.history.at(-1);
   el('p','Уровень: A0, начало','',c);el('p','Слов в словаре: '+Object.keys(S.words).length+'. К повторению: '+due().length,'',c);
   el('p',last?'Последний урок: '+(last.title||'Урок 1')+', '+last.score+'%':'Занятий пока не было','mute',c);
   btn('Перейти к урокам',()=>go('lessons'),'main');btn('Настройки',()=>go('settings'));},
