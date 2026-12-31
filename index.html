@@ -517,10 +517,16 @@ let voices=[];const loadVoices=()=>voices=speechSynthesis.getVoices();loadVoices
 let utter,pending;const say=(t,rate=1)=>{const sy=speechSynthesis;clearTimeout(pending);if(!voices.length)loadVoices();
  const go=()=>{utter=new SpeechSynthesisUtterance(t);utter.lang=S.accent;utter.rate=rate;const n=S.accent==='en-US'?['Samantha','Саманта']:['Daniel','Дэниэл'];const v=voices.find(v=>n.includes(v.name));if(v)utter.voice=v;sy.speak(utter)};
  if(sy.speaking||sy.pending){sy.cancel();pending=setTimeout(go,120)}else go()};
+// всё объяснение: русское русским голосом, английское английским
+const parts=t=>(t.replace(/^(\d+ [a-z]+) \([^)]*\)/gm,'$1').replace(/\([а-яё]+[А-ЯЁ][а-яА-ЯёЁ]*\)/g,'').replace(/→/g,', ').match(/[A-Za-z][A-Za-z’' ,.?!-]*|[^A-Za-z]+/g)||[]).map(x=>x.trim()).filter(x=>/[A-Za-zА-Яа-яЁё0-9]/.test(x)).map(x=>({en:/^[A-Za-z]/.test(x),text:x.replace(/^[^A-Za-zА-Яа-яЁё0-9«]+/,'')}));
+let reading_=[],later_;const readAll=t=>{const sy=speechSynthesis;clearTimeout(later_);sy.cancel();if(!voices.length)loadVoices();
+ later_=setTimeout(()=>{reading_=parts(t).map(({en,text})=>{const u=new SpeechSynthesisUtterance(text),lang=en?S.accent:'ru-RU',names=!en?['Milena','Милена']:S.accent==='en-US'?['Samantha','Саманта']:['Daniel','Дэниэл'];u.lang=lang;const v=voices.find(v=>names.includes(v.name));if(v)u.voice=v;sy.speak(u);return u})},150)};
+const stopReading=()=>{clearTimeout(later_);speechSynthesis.cancel()};
 const norm=t=>t.toLowerCase().replace(/’/g,"'").replace(/\b(i)'m\b/g,'$1 am').replace(/\b(you|we|they)'re\b/g,'$1 are').replace(/\b(he|she|it|what)'s\b/g,'$1 is').replace(/\bisnt\b|\bisn't\b/g,'is not').replace(/\baren't\b/g,'are not').replace(/\b(\w+)'ll\b/g,'$1 will').replace(/\bdon't\b/g,'do not').replace(/\bcan't\b/g,'cannot').replace(/\bdoesn't\b/g,'does not').replace(/\bdidn't\b/g,'did not').replace(/\bwon't\b/g,'will not').replace(/'/g,'').replace(/[^a-zа-яё ]/g,' ').replace(/\s+/g,' ').trim();
 const el=(tag,text,cls,parent=app)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
 const btn=(t,fn,cls,parent)=>{const b=el('button',t,cls,parent);b.onclick=fn;return b};
 const sound=(t,parent)=>{const r=el('div','','row',parent);btn('Слушать',()=>say(t),'',r);btn('Медленно',()=>say(t,.35),'',r)};
+const english=t=>(t.match(/(?<![-A-Za-z])[A-Za-z][A-Za-z’' ,.?!-]*/g)||[]).map(x=>x.replace(/[ ,.-]+$/,'')).filter(Boolean).map(x=>/[?!]$/.test(x)?x:x+'.').join(' ');
 const clear=title=>{app.textContent='';scrollTo(0,0);el('h1',title)};
 const due=()=>WORDS.filter(w=>S.words[w[0]]&&S.words[w[0]].due<=Date.now());
 function grade(word,ok){const w=S.words[word];if(!w)return;w.box=ok?Math.min(w.box+1,5):0;w.due=Date.now()+[0,1,3,7,14,30][w.box]*DAY;save()}
@@ -563,7 +569,7 @@ function tone(ok){if(S.sound!==true)return;const ac=new AudioContext();(ok?[660,
 let queue=[],i=0,right=0,total=0,started=0,title='',streak=0;
 let lessonId=null;
 function start(make,name,color,id){lessonId=id||null;title=name;streak=0;queue=make();i=right=total=0;started=Date.now();step()}
-function next(){i++;if(lessonId){S.progress[lessonId]=JSON.parse(JSON.stringify({queue,i,right,total}));save()}step()}
+function next(){stopReading();i++;if(lessonId){S.progress[lessonId]=JSON.parse(JSON.stringify({queue,i,right,total}));save()}step()}
 function openLesson(l){const run=()=>{delete S.progress[l.id];save();start(()=>themed(l),l.title,l.color,l.id)},p=S.progress[l.id];
  if(!p||p.i>=p.queue.length)return run();
  clear(l.title);el('p','Осталось заданий: '+(p.queue.length-p.i),'card');
@@ -617,7 +623,7 @@ function step(){
   btn('Запомнила, дальше',()=>{S.words[en]??={box:0,due:Date.now()+DAY,date:new Date().toLocaleDateString('ru')};save();next()},'main',c);
  }else if(s.type==='info'){
   S.seen[s.title]=s.text;save();
-  el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';if(s.words)s.words.forEach(w=>{el('div',w,'big',c);sound(w,c)});else sound(s.audio,c);btn('Дальше',next,'main',c);
+  el('div',s.title,'big',c);const t=el('p',s.text,'',c);t.style.whiteSpace='pre-line';btn('Прочитать всё',()=>readAll(s.title+'.\n'+s.text),'',c);if(s.words)s.words.forEach(w=>{el('div',w,'big',c);sound(w,c)});else sound(english(s.text)||s.audio,c);btn('Дальше',next,'main',c);
  }else if(s.type==='choice'){
   el('p',s.q,'',c);if(s.ru)el('p','Перевод: '+s.ru,'mute',c);if(s.audio)sound(s.audio,c);
   let done;shuffle(s.opts).forEach(o=>btn(o,()=>{if(done)return;done=true;result(s,o===s.a)},'',c));
@@ -654,9 +660,43 @@ const rnd=max=>Math.floor(Math.random()*(max+1));
 const drill=max=>Array.from({length:12},(_,k)=>{const n=rnd(max),w=num(n);return k%3===0?{type:'text',num:true,q:'Послушайте и напишите цифрами',audio:w,a:String(n),why:n+' — '+w}:k%3===1?choice('Как сказать '+n+'?',w,[w,num(n+1),num(n>9?n-10:n+10)],n+' — '+w):{type:'speak',a:w,skip:['and']}});
 const RU=new Map(lessons.flatMap(l=>[...l.phrases,...l.words.map(w=>[w[0],w[1]]),...l.dialog.flatMap(d=>[[d[0],d[1]],[d[2],d[3]]])]).map(([e,r])=>[norm(e),r]));
 const ruOf=t=>RU.get(norm(t));
+const TALKS=`# В ресторане
+Good evening! A table for two?|Добрый вечер! Столик на двоих?|Yes, please|Да, пожалуйста|good — добрый, evening — вечер, table — столик, for two — на двоих
+What would you like?|Что вы хотите?|I would like the fish|Я бы хотела рыбу|what — что, would like — хотели бы, you — вы
+Anything to drink?|Что будете пить?|Water, please|Воду, пожалуйста|anything — что-нибудь, to drink — попить
+# В магазине
+Can I help you?|Вам помочь?|I am just looking|Я просто смотрю|can — могу, I — я, help — помочь, you — вам
+What size are you?|Какой у вас размер?|Small, please|Маленький, пожалуйста|what — какой, size — размер, are you — у вас
+Cash or card?|Наличные или карта?|Card, please|Картой, пожалуйста|cash — наличные, or — или, card — карта
+# В аэропорту
+Can I see your passport?|Можно ваш паспорт?|Here is my passport|Вот мой паспорт|can I — можно мне, see — увидеть, your — ваш
+Where are you flying?|Куда вы летите?|I am flying to London|Я лечу в Лондон|where — куда, are you flying — вы летите
+Do you have any baggage?|У вас есть багаж?|Yes, I have one bag|Да, у меня одна сумка|do you have — у вас есть, any — какой-нибудь, baggage — багаж
+# Гость в вашем городе
+What is this?|Что это?|This is our museum|Это наш музей|what — что, is — есть, this — это
+Is the park far?|Парк далеко?|No, it is near|Нет, он близко|park — парк, far — далеко
+Do you like your city?|Вам нравится ваш город?|Yes, it is beautiful|Да, он красивый|do you like — вам нравится, your — ваш, city — город
+# Знакомим с семьёй
+Who is this?|Кто это?|This is my husband|Это мой муж|who — кто, this — это
+What is his name?|Как его зовут?|His name is Tom|Его зовут Том|what — какое, his — его, name — имя
+Nice to meet you!|Приятно познакомиться!|Nice to meet you too|Мне тоже приятно|nice — приятно, to meet — познакомиться, you — с вами
+# Времена года
+What season do you like?|Какое время года вы любите?|I like summer|Я люблю лето|what — какое, season — время года, do you like — вы любите
+Why do you like it?|Почему вы его любите?|It is warm and sunny|Тепло и солнечно|why — почему, it — это, об этом
+Do you like winter?|Вы любите зиму?|No, it is too cold|Нет, слишком холодно|winter — зима, do you like — вы любите`.split('# ').filter(Boolean).map(b=>{const[name,...r]=b.trim().split('\n');return[name,r.map(x=>x.split('|'))]});
+const talkQueue=turns=>turns.map(([q,qru,a,aru,words])=>({type:'speak',hide:true,prompt:q,qru,a,aru,words,skip:[]}));
+function roleTask(s,c){
+ el('p','Собеседник говорит:','mute',c);el('div',s.prompt,'big',c);sound(s.prompt,c);
+ const info=el('div','','');c.append(info);
+ btn('Не понимаю',()=>{say(s.prompt,.35);info.textContent='';el('p','Перевод: '+s.qru,'',info);s.words.split(', ').forEach(w=>el('div',w,'',info));el('p','Теперь попробуйте ответить сами.','mute',info)},'',c);
+ const hint=el('div','','',c);hint.hidden=true;
+ btn('Подсказка',()=>{hint.hidden=false},'',c);
+ el('div',s.a,'big',hint);el('p',s.aru,'mute',hint);sound(s.a,hint);
+ say(s.prompt);return hint}
 function speakTask(s,c){
+ let hint,target;if(s.hide){hint=roleTask(s,c);target=hint.querySelector('.big');el('p','Ответьте вслух по-английски','',c)}else{
  if(s.prompt){el('p','Ответьте собеседнику вслух: «'+s.prompt+'»','',c);sound(s.prompt,c)}else el('p','Повторите вслух','',c);
- const target=el('div',s.a,'big',c);const tr=ruOf(s.a);if(tr)el('p',tr,'mute',c);if(s.prompt&&ruOf(s.prompt))el('p','Вопрос: '+ruOf(s.prompt),'mute',c);sound(s.a,c);let tries=0,later;
+ target=el('div',s.a,'big',c);const tr=ruOf(s.a);if(tr)el('p',tr,'mute',c);if(s.prompt&&ruOf(s.prompt))el('p','Вопрос: '+ruOf(s.prompt),'mute',c);sound(s.a,c)}let tries=0,later;
  const defer=()=>{if(later)return;later=btn('Отложить на повторение',()=>{S.later[s.a]=s.prompt||'';save();next()},'',c)};
  const b=btn('Записать',async()=>{
   if(rec?.state==='recording')return rec.stop();
@@ -678,7 +718,7 @@ function speakTask(s,c){
      const heard=(await m(audio)).text.trim(),got=norm(digits(heard)).split(' ');
      if(!status.isConnected)return;
      const missing=norm(s.a).split(' ').filter(w=>!s.skip?.includes(w)&&!got.some(g=>near(w,g))),ok=!missing.length;
-     target.textContent='';s.a.split(' ').forEach(w=>{el('span',w,norm(w).split(' ').some(x=>missing.includes(x))?'miss':'',target);target.append(' ')});
+     if(hint)hint.hidden=false;target.textContent='';s.a.split(' ').forEach(w=>{el('span',w,norm(w).split(' ').some(x=>missing.includes(x))?'miss':'',target);target.append(' ')});
      if(ok){delete S.later[s.a];save();status.textContent='';b.textContent='Готово';result(s,true,'Распознано: «'+heard+'». Это проверка слов, а не акцента.');return}
      help.textContent='';missing.forEach(w=>analyse(w,help));
      status.textContent='Распознано: «'+heard+'». Подчёркнутые слова не распознаны. Послушайте и повторите ещё раз.';if(++tries>=3)defer();
@@ -707,11 +747,13 @@ const views={
   const seen=Object.entries(S.seen);if(seen.length){head('Из моих уроков');seen.forEach(([t,text])=>{const d=el('details','','card',box);el('summary',t,'',d);el('p',text,'',d).style.whiteSpace='pre-line'})}
   RB.forEach(([name,list])=>{head(name);list.forEach(r=>ruleBox(r[0],box))});
   q.oninput=()=>{const v=q.value.trim().toLowerCase();box.querySelectorAll(':scope>h2').forEach(h=>h.hidden=!!v);box.querySelectorAll(':scope>details').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(v))}},
- home(){clear('Мой английский');el('p','Версия 31.12, уроков: '+lessons.length,'mute');const c=el('div','','card'),last=S.history.at(-1);
+ home(){clear('Мой английский');el('p','Версия 3, уроков: '+lessons.length,'mute');const c=el('div','','card'),last=S.history.at(-1);
   el('p','Уровень: A0, начало','',c);el('p','Слов в словаре: '+Object.keys(S.words).length+'. К повторению: '+due().length,'',c);
   el('p',last?'Последний урок: '+(last.title||'Урок 1')+', '+last.score+'%':'Занятий пока не было','mute',c);
   btn('Перейти к урокам',()=>go('lessons'),'main');btn('Настройки',()=>go('settings'));},
+ talk(){clear('Разговор по ролям');el('p','Слушайте вопрос и отвечайте вслух.','mute');TALKS.forEach(([n,t])=>btn(n,()=>start(()=>talkQueue(t),n),'tile'))},
  lessons(){clear('Уроки');
+  tile('Разговор по ролям',()=>go('talk'));
   tile('Алфавит',()=>go('abc'));
   tile('Правила чтения',()=>go('rules'));
   tile('Сочетания букв',()=>start(reading,'Сочетания букв','#b56510'));
@@ -739,7 +781,7 @@ const views={
   const l=el('label','Восстановить из копии','file'),f=el('input','','',l);f.type='file';f.accept='.json';f.hidden=true;
   f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.words||!Array.isArray(d.history))throw 0;S={passed:{},later:{},minutes:15,errors:{},seen:{},progress:{},scores:{},...d};migrate();save();go('home')}catch{alert('Это не файл резервной копии')}};}
 };
-const go=v=>{if(rec?.state==='recording')rec.stop();document.body.classList.remove('lesson');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
+const go=v=>{stopReading();if(rec?.state==='recording')rec.stop();document.body.classList.remove('lesson');document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));views[v]()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 go('home');
 // iPhone показывает нажатие только при наличии touchstart; подсветка держится, чтобы быстрый тап был виден
